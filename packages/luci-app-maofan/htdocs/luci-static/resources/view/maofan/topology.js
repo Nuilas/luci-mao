@@ -650,7 +650,7 @@ return view.extend({
 				if (children.length) {
 					var subBranch = el('div', 'mf-tp-sub-branch');
 					children.forEach(function(ch) {
-						subBranch.appendChild(renderApTreeNode(ch, allAps, depth + 1));
+						subBranch.appendChild(renderApTreeNode(ch, allAps, depth + 1).wrap);
 					});
 					wrap.appendChild(subBranch);
 				}
