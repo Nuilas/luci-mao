@@ -633,8 +633,12 @@ if (length(configured_aps) && ssh) {
 		let parsed = parse_ap_probe(raw, mac_lookup);
 		push(parsed_list, parsed);
 		if (parsed) {
+			let has_sta = length(parsed.sta_bssids ?? []) > 0;
+			for (let d, inf in (parsed.ifaces ?? {})) {
+				if (lc(inf.mode) == 'client') has_sta = true;
+			}
 			for (let om in (parsed.macs ?? []))
-				ap_own_macs[om] = { name: ap.name || parsed.hostname || ap.ip, ip: ap.ip };
+				ap_own_macs[om] = { name: ap.name || parsed.hostname || ap.ip, ip: ap.ip, has_relayd: !!parsed.has_relayd, has_sta: has_sta };
 		}
 	}
 
@@ -658,13 +662,28 @@ if (length(configured_aps) && ssh) {
 		}
 		uplink_ports[ap.ip] = up_port;
 
-		// 1) Check if this AP connects to another paired AP over Wi-Fi (Client BSSID)
+		// 1) Check if this AP connects to another paired AP over Wi-Fi (Client BSSID or Client assoclist)
 		for (let bssid in (parsed.sta_bssids ?? [])) {
 			let peer = ap_own_macs[bssid];
 			if (peer && peer.ip != ap.ip) {
 				auto_parent[ap.ip] = peer.ip;
 				auto_link[ap.ip] = parsed.has_relayd ? 'relayd' : 'wifi';
 				break;
+			}
+		}
+		// 2) Check Master AP assoclists & Client STA assoclists for peer AP MACs (cycle-safe)
+		for (let dev, inf in (parsed.ifaces ?? {})) {
+			let is_sta = (lc(inf.mode) == 'client');
+			for (let c in (inf.clients ?? [])) {
+				let peer = ap_own_macs[c.mac];
+				if (!peer || peer.ip == ap.ip) continue;
+				if (is_sta && !auto_parent[ap.ip] && auto_parent[peer.ip] != ap.ip) {
+					auto_parent[ap.ip] = peer.ip;
+					auto_link[ap.ip] = parsed.has_relayd ? 'relayd' : 'wifi';
+				} else if (!is_sta && (peer.has_relayd || peer.has_sta) && !auto_parent[peer.ip] && auto_parent[ap.ip] != peer.ip) {
+					auto_parent[peer.ip] = ap.ip;
+					auto_link[peer.ip] = peer.has_relayd ? 'relayd' : 'wifi';
+				}
 			}
 		}
 		// 2) Check if another paired AP's MAC is learned on a non-uplink wired port of THIS AP
