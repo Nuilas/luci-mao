@@ -213,6 +213,7 @@ return view.extend({
 		var parentSelect = el('select', 'mf-tp-input');
 		var linkSelect = el('select', 'mf-tp-input');
 		[
+			['auto', 'Otomatik Algıla (Varsayılan)'],
 			['wired', 'Kablolu (Ethernet)'],
 			['relayd', 'Wi-Fi Köprü (relayd)'],
 			['wifi', 'Wi-Fi (WDS)'],
@@ -291,6 +292,9 @@ return view.extend({
 
 		function populateParentOptions(excludeIp, selectedParent) {
 			parentSelect.replaceChildren();
+			var autoOpt = el('option', '', 'Otomatik Algıla (Varsayılan)');
+			autoOpt.value = 'auto';
+			parentSelect.appendChild(autoOpt);
 			var gw = (state.data && state.data.gateway) || {};
 			var gwOpt = el('option', '', (gw.hostname || 'Ana Yönlendirici') + ' (' + (gw.ip || '192.168.1.1') + ')');
 			gwOpt.value = 'gateway';
@@ -301,8 +305,8 @@ return view.extend({
 				o.value = ap.ip;
 				parentSelect.appendChild(o);
 			});
-			parentSelect.value = selectedParent || 'gateway';
-			if (!parentSelect.value) parentSelect.value = 'gateway';
+			parentSelect.value = selectedParent || 'auto';
+			if (!parentSelect.value) parentSelect.value = 'auto';
 		}
 
 		function openModal(ap, runDiscovery) {
@@ -313,16 +317,16 @@ return view.extend({
 				ipInput.value = ap.ip || '';
 				ipInput.readOnly = true;
 				nameInput.value = ap.name || '';
-				populateParentOptions(ap.ip, ap.parent || 'gateway');
-				linkSelect.value = ap.link_type || 'wired';
+				populateParentOptions(ap.ip, ap.parent_cfg || 'auto');
+				linkSelect.value = ap.link_type_cfg || 'auto';
 				delBtn.style.display = '';
 			} else {
 				modalTitle.textContent = runDiscovery ? 'Otomatik AP Keşfi ve Eşleştirme' : 'Access Point Ekle';
 				ipInput.value = '';
 				ipInput.readOnly = false;
 				nameInput.value = '';
-				populateParentOptions('', 'gateway');
-				linkSelect.value = 'wired';
+				populateParentOptions('', 'auto');
+				linkSelect.value = 'auto';
 				delBtn.style.display = 'none';
 			}
 			updatePairCmd();

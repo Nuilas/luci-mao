@@ -134,6 +134,7 @@ const REMOTE_PROBE_SH =
 	'printf "HOST\\t%s\\n" "$(cat /proc/sys/kernel/hostname 2>/dev/null)";' +
 	'printf "MODEL\\t%s\\n" "$(cat /tmp/sysinfo/model 2>/dev/null)";' +
 	'printf "UPTIME\\t%s\\n" "$(cut -d. -f1 /proc/uptime 2>/dev/null)";' +
+	'pidof relayd >/dev/null 2>&1 && printf "RELAYD\\t1\\n" || printf "RELAYD\\t0\\n";' +
 	'for a in /sys/class/net/*/address; do [ -r "$a" ] && printf "MAC\\t%s\\n" "$(cat "$a" 2>/dev/null)"; done;' +
 	'for d in /sys/class/net/br-lan/brif/*; do [ -r "$d/port_no" ] && printf "BPORT\\t%d\\t%s\\n" "$(cat "$d/port_no" 2>/dev/null)" "$(basename "$d")"; done;' +
 	'brctl showmacs br-lan 2>/dev/null | awk "$3==\\"no\\" { printf \\"BMAC\\t%d\\t%s\\n\\", $1, tolower($2) }";' +
@@ -141,10 +142,11 @@ const REMOTE_PROBE_SH =
 	'info=$(iwinfo "$d" info 2>/dev/null);' +
 	'ssid=$(printf "%s\\n" "$info" | sed -n "s/.*ESSID: \\"\\(.*\\)\\"/\\1/p" | head -n1);' +
 	'mode=$(printf "%s\\n" "$info" | sed -n "s/.*Mode: \\([^ ]*\\).*/\\1/p" | head -n1);' +
+	'bssid=$(printf "%s\\n" "$info" | sed -n "s/.*Access Point: \\([0-9A-Fa-f:]*\\).*/\\1/p" | head -n1);' +
 	'ch=$(printf "%s\\n" "$info" | sed -n "s/.*Channel: \\([0-9]*\\).*/\\1/p" | head -n1);' +
 	'freq=$(printf "%s\\n" "$info" | sed -n "s/.*(\\([0-9.]*\\) GHz).*/\\1/p" | head -n1);' +
 	'ht=$(printf "%s\\n" "$info" | sed -n "s/.*HT Mode: \\([^ ]*\\).*/\\1/p" | head -n1);' +
-	'printf "IFACE\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\n" "$d" "$ssid" "$mode" "$ch" "$freq" "$ht";' +
+	'printf "IFACE\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\n" "$d" "$ssid" "$mode" "$ch" "$freq" "$ht" "$bssid";' +
 	'iwinfo "$d" assoclist 2>/dev/null | awk -v dev="$d" "' +
 	'/^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}/ { mac=tolower(\\$1); sig=\\$2; next } ' +
 	'/RX:/ { rx=\\$2; next } ' +
@@ -166,6 +168,8 @@ function parse_ap_probe(raw, mac_lookup) {
 		hostname: null,
 		model: null,
 		uptime: null,
+		has_relayd: false,
+		sta_bssids: [],
 		macs: [],
 		bports: {},
 		bmacs: [],
@@ -187,6 +191,8 @@ function parse_ap_probe(raw, mac_lookup) {
 		} else if (p[0] == 'UPTIME') {
 			let u = +(p[1] ?? '');
 			if (u >= 0) res.uptime = u;
+		} else if (p[0] == 'RELAYD') {
+			res.has_relayd = (trim(p[1] ?? '') == '1');
 		} else if (p[0] == 'MAC' && p[1]) {
 			let om = lc(trim(p[1]));
 			if (match(om, /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/) && om != '00:00:00:00:00:00' && !seen_own[om]) {
@@ -207,6 +213,13 @@ function parse_ap_probe(raw, mac_lookup) {
 			let ch = +(p[4] ?? 0);
 			let freq = trim(p[5] ?? '');
 			let ht = trim(p[6] ?? '');
+			let bssid = lc(trim(p[7] ?? ''));
+			if (lc(mode) == 'client' && match(bssid, /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/))
+				push(res.sta_bssids, bssid);
+			if (lc(mode) != 'client' && match(bssid, /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/) && !seen_own[bssid]) {
+				seen_own[bssid] = true;
+				push(res.macs, bssid);
+			}
 			res.ifaces[dev] = {
 				device: dev,
 				ssid: ssid || dev,
@@ -274,12 +287,12 @@ function load_configured_aps() {
 		let ip = type(s.ip) == 'string' ? trim(s.ip) : '';
 		if (!valid_ipv4(ip))
 			return;
-		let lt = type(s.link_type) == 'string' ? lc(trim(s.link_type)) : 'wired';
-		if (lt != 'wired' && lt != 'wifi' && lt != 'relayd' && lt != 'mesh')
-			lt = 'wired';
-		let par = type(s.parent) == 'string' ? trim(s.parent) : 'gateway';
-		if (par != 'gateway' && !valid_ipv4(par))
-			par = 'gateway';
+		let lt = type(s.link_type) == 'string' ? lc(trim(s.link_type)) : 'auto';
+		if (lt != 'auto' && lt != 'wired' && lt != 'wifi' && lt != 'relayd' && lt != 'mesh')
+			lt = 'auto';
+		let par = type(s.parent) == 'string' ? trim(s.parent) : 'auto';
+		if (par != 'auto' && par != 'gateway' && !valid_ipv4(par))
+			par = 'auto';
 		push(aps, {
 			id: s['.name'],
 			ip: ip,
@@ -316,13 +329,13 @@ if (ACTION == 'save') {
 	if (!length(name))
 		name = ip;
 
-	let parent = type(req.parent) == 'string' ? trim(req.parent) : 'gateway';
-	if (parent != 'gateway' && (!valid_ipv4(parent) || parent == ip))
-		parent = 'gateway';
+	let parent = type(req.parent) == 'string' ? trim(req.parent) : 'auto';
+	if (parent != 'auto' && parent != 'gateway' && (!valid_ipv4(parent) || parent == ip))
+		parent = 'auto';
 
-	let lt = type(req.link_type) == 'string' ? lc(trim(req.link_type)) : 'wired';
-	if (lt != 'wired' && lt != 'wifi' && lt != 'relayd' && lt != 'mesh')
-		lt = 'wired';
+	let lt = type(req.link_type) == 'string' ? lc(trim(req.link_type)) : 'auto';
+	if (lt != 'auto' && lt != 'wired' && lt != 'wifi' && lt != 'relayd' && lt != 'mesh')
+		lt = 'auto';
 
 	cfg.set('maofan', sid, 'ap');
 	cfg.set('maofan', sid, 'ip', ip);
@@ -625,9 +638,55 @@ if (length(configured_aps) && ssh) {
 		}
 	}
 
-	// Second pass: relabel peer AP uplinks, collect wireless client MACs, and detect wired clients on non-uplink AP LAN ports
+	// Second pass: auto-detect parent & link_type for each AP (Wi-Fi BSSID / relayd / wired bridge FDB)
+	let auto_parent = {};
+	let auto_link = {};
+	let uplink_ports = {};
+
 	for (let idx, ap in configured_aps) {
 		let parsed = parsed_list[idx];
+		if (!parsed) continue;
+		// Find bridge uplink port (where gateway MAC is learned)
+		let up_port = null;
+		if (length(gw_lan_mac)) {
+			for (let bm in (parsed.bmacs ?? [])) {
+				if (bm.mac == gw_lan_mac) {
+					up_port = bm.port;
+					break;
+				}
+			}
+		}
+		uplink_ports[ap.ip] = up_port;
+
+		// 1) Check if this AP connects to another paired AP over Wi-Fi (Client BSSID)
+		for (let bssid in (parsed.sta_bssids ?? [])) {
+			let peer = ap_own_macs[bssid];
+			if (peer && peer.ip != ap.ip) {
+				auto_parent[ap.ip] = peer.ip;
+				auto_link[ap.ip] = parsed.has_relayd ? 'relayd' : 'wifi';
+				break;
+			}
+		}
+		// 2) Check if another paired AP's MAC is learned on a non-uplink wired port of THIS AP
+		if (up_port != null) {
+			for (let bm in (parsed.bmacs ?? [])) {
+				if (bm.port == up_port) continue;
+				let pname = parsed.bports[bm.port] ?? '';
+				if (match(pname, /^(phy|wlan|wl|ath|ra|ap|sta)/)) continue;
+				let child_peer = ap_own_macs[bm.mac];
+				if (child_peer && child_peer.ip != ap.ip && !auto_parent[child_peer.ip]) {
+					auto_parent[child_peer.ip] = ap.ip;
+					auto_link[child_peer.ip] = 'wired';
+				}
+			}
+		}
+	}
+
+	// Third pass: relabel peer AP uplinks, collect wireless & wired clients, resolve final parent/link_type
+	for (let idx, ap in configured_aps) {
+		let parsed = parsed_list[idx];
+		let eff_parent = (ap.parent == 'auto') ? (auto_parent[ap.ip] ?? 'gateway') : ap.parent;
+		let eff_link = (ap.link_type == 'auto') ? (auto_link[ap.ip] ?? (parsed?.has_relayd ? 'relayd' : 'wired')) : ap.link_type;
 		if (parsed) {
 			let total_sta = 0;
 			for (let r in parsed.radios) {
@@ -646,17 +705,7 @@ if (length(configured_aps) && ssh) {
 				}
 			}
 
-			// Detect which bridge port reaches the gateway (uplink port)
-			let uplink_port = null;
-			if (length(gw_lan_mac)) {
-				for (let bm in (parsed.bmacs ?? [])) {
-					if (bm.mac == gw_lan_mac) {
-						uplink_port = bm.port;
-						break;
-					}
-				}
-			}
-
+			let uplink_port = uplink_ports[ap.ip];
 			let ap_wired = [];
 			let seen_w = {};
 			if (uplink_port != null) {
@@ -690,8 +739,10 @@ if (length(configured_aps) && ssh) {
 				id: ap.id,
 				ip: ap.ip,
 				name: ap.name,
-				parent: ap.parent,
-				link_type: ap.link_type,
+				parent: eff_parent,
+				parent_cfg: ap.parent,
+				link_type: eff_link,
+				link_type_cfg: ap.link_type,
 				online: true,
 				hostname: parsed.hostname || ap.name,
 				model: parsed.model || 'OpenWrt AP',
@@ -705,8 +756,10 @@ if (length(configured_aps) && ssh) {
 				id: ap.id,
 				ip: ap.ip,
 				name: ap.name,
-				parent: ap.parent,
-				link_type: ap.link_type,
+				parent: eff_parent,
+				parent_cfg: ap.parent,
+				link_type: eff_link,
+				link_type_cfg: ap.link_type,
 				online: false,
 				error: 'SSH ile ulaşılamadı',
 				hostname: ap.name,
