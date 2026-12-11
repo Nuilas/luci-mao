@@ -672,17 +672,21 @@ if (length(configured_aps) && ssh) {
 			}
 		}
 		// 2) Check Master AP assoclists & Client STA assoclists for peer AP MACs (cycle-safe)
+		//    and pre-collect ALL wireless client MACs across ALL APs before wired-port attribution
 		for (let dev, inf in (parsed.ifaces ?? {})) {
 			let is_sta = (lc(inf.mode) == 'client');
 			for (let c in (inf.clients ?? [])) {
 				let peer = ap_own_macs[c.mac];
-				if (!peer || peer.ip == ap.ip) continue;
-				if (is_sta && !auto_parent[ap.ip] && auto_parent[peer.ip] != ap.ip) {
-					auto_parent[ap.ip] = peer.ip;
-					auto_link[ap.ip] = parsed.has_relayd ? 'relayd' : 'wifi';
-				} else if (!is_sta && (peer.has_relayd || peer.has_sta) && !auto_parent[peer.ip] && auto_parent[ap.ip] != peer.ip) {
-					auto_parent[peer.ip] = ap.ip;
-					auto_link[peer.ip] = peer.has_relayd ? 'relayd' : 'wifi';
+				if (peer && peer.ip != ap.ip) {
+					if (is_sta && !auto_parent[ap.ip] && auto_parent[peer.ip] != ap.ip) {
+						auto_parent[ap.ip] = peer.ip;
+						auto_link[ap.ip] = parsed.has_relayd ? 'relayd' : 'wifi';
+					} else if (!is_sta && (peer.has_relayd || peer.has_sta) && !auto_parent[peer.ip] && auto_parent[ap.ip] != peer.ip) {
+						auto_parent[peer.ip] = ap.ip;
+						auto_link[peer.ip] = peer.has_relayd ? 'relayd' : 'wifi';
+					}
+				} else if (!is_sta) {
+					ap_wireless_macs[c.mac] = true;
 				}
 			}
 		}
