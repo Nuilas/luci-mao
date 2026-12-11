@@ -272,17 +272,34 @@ cfg.foreach('maofan', 'device', (s) => {
 });
 
 let blocked_devices = {};
-cfg.foreach('maofan', 'blocked', (s) => {
-	if (s.enabled == '0')
-		return;
-	if (type(s.mac) == 'string' && length(trim(s.mac))) {
-		let bmode = (type(s.mode) == 'string' && lc(trim(s.mode)) == 'ip') ? 'ip' : 'mac';
-		blocked_devices[lc(trim(s.mac))] = {
-			mode: bmode,
-			ip: (type(s.ip) == 'string' && length(trim(s.ip))) ? trim(s.ip) : null
-		};
+let has_wrtune = (cfg.get('firewall', 'wrtune_block') == 'rule');
+if (has_wrtune) {
+	if (cfg.get('firewall', 'wrtune_block', 'enabled') != '0') {
+		let wraw = cfg.get('firewall', 'wrtune_block', 'src_mac');
+		let wlist = type(wraw) == 'array' ? wraw : (type(wraw) == 'string' ? split(trim(wraw), /\s+/) : []);
+		for (let wm in wlist) {
+			let m = lc(trim('' + wm));
+			if (match(m, /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/) && m != '00:00:00:00:00:00') {
+				blocked_devices[m] = {
+					mode: 'mac',
+					ip: dhcp_leases_map[m]?.ipaddr ?? static_hosts[m]?.ip ?? null
+				};
+			}
+		}
 	}
-});
+} else {
+	cfg.foreach('maofan', 'blocked', (s) => {
+		if (s.enabled == '0')
+			return;
+		if (type(s.mac) == 'string' && length(trim(s.mac))) {
+			let bmode = (type(s.mode) == 'string' && lc(trim(s.mode)) == 'ip') ? 'ip' : 'mac';
+			blocked_devices[lc(trim(s.mac))] = {
+				mode: bmode,
+				ip: (type(s.ip) == 'string' && length(trim(s.ip))) ? trim(s.ip) : null
+			};
+		}
+	});
+}
 
 // (dhcp_leases_map & static_hosts loaded above for relayd IP->MAC resolution)
 

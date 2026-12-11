@@ -157,9 +157,70 @@ function sync_nft(cfg, flush_offload) {
 	return { ok: true, mac_count: length(macs), ip_count: length(ips) };
 }
 
+function has_wrtune_block(cfg) {
+	return cfg.get('firewall', 'wrtune_block') == 'rule';
+}
+
+function get_wrtune_macs(cfg) {
+	let raw = cfg.get('firewall', 'wrtune_block', 'src_mac');
+	let list = type(raw) == 'array' ? raw : (type(raw) == 'string' ? split(trim(raw), /\s+/) : []);
+	let out = [];
+	let seen = {};
+	for (let item in list) {
+		let m = lc(trim('' + item));
+		if (valid_mac(m) && !seen[m]) {
+			seen[m] = true;
+			push(out, uc(m));
+		}
+	}
+	return out;
+}
+
+function sync_wrtune_block(cfg, mac, blocked) {
+	let mac_lc = lc(mac);
+	let current = get_wrtune_macs(cfg);
+	let next = ['00:00:00:00:00:00'];
+	let found = false;
+	for (let m in current) {
+		if (lc(m) == mac_lc) {
+			found = true;
+			if (blocked)
+				push(next, uc(mac_lc));
+		} else {
+			push(next, m);
+		}
+	}
+	if (blocked && !found)
+		push(next, uc(mac_lc));
+
+	cfg.set('firewall', 'wrtune_block', 'src_mac', next);
+	cfg.set('firewall', 'wrtune_block', 'enabled', '1');
+	if (!cfg.commit('firewall'))
+		return { ok: false, error: 'firewall.wrtune_block kaydedilemedi' };
+
+	// Clean any stale maofan blocked entry for this MAC so Wrtune remains single source of truth
+	let sid = 'b_' + replace(mac_lc, /:/g, '');
+	if (cfg.get('maofan', sid)) {
+		cfg.delete('maofan', sid);
+		cfg.commit('maofan');
+	}
+
+	if (fs.access('/sbin/fw4', 'x'))
+		system('/sbin/fw4 reload >/dev/null 2>&1');
+	else if (fs.access('/usr/sbin/wrtune-block-sync', 'x'))
+		system('/usr/sbin/wrtune-block-sync >/dev/null 2>&1');
+
+	return { ok: true };
+}
+
 let cfg = cursor();
 
 if (MODE_ARG == 'sync') {
+	if (has_wrtune_block(cfg)) {
+		if (fs.access('/usr/sbin/wrtune-block-sync', 'x'))
+			system('/usr/sbin/wrtune-block-sync >/dev/null 2>&1');
+		exit(0);
+	}
 	let res = sync_nft(cfg, false);
 	if (!res.ok)
 		exit(1);
@@ -184,11 +245,27 @@ let mode = (type(req.mode) == 'string' && lc(trim(req.mode)) == 'ip') ? 'ip' : '
 let ip = type(req.ip) == 'string' ? trim(req.ip) : '';
 
 let lan = get_lan_info(cfg);
+if (blocked && lan.ip && valid_ipv4(ip) && ip == lan.ip)
+	respond({ ok: false, error: 'Yönlendiricinin kendi IP adresi engellenemez' });
+
+// Two-way sync mode when Wrtune's firewall.wrtune_block rule is present
+if (has_wrtune_block(cfg)) {
+	let wres = sync_wrtune_block(cfg, mac, blocked);
+	if (!wres.ok)
+		respond({ ok: false, error: wres.error || 'Güvenlik duvarı güncellenemedi' });
+	respond({
+		ok: true,
+		mac: mac,
+		blocked: blocked,
+		mode: blocked ? mode : null,
+		ip: (blocked && valid_ipv4(ip)) ? ip : null,
+		backend: 'wrtune'
+	});
+}
+
 if (blocked && mode == 'ip') {
 	if (!valid_ipv4(ip))
 		respond({ ok: false, error: 'IP bazlı engelleme için geçerli bir IPv4 adresi gerekli' });
-	if (lan.ip && ip == lan.ip)
-		respond({ ok: false, error: 'Yönlendiricinin kendi IP adresi engellenemez' });
 }
 
 let sid = 'b_' + replace(mac, /:/g, '');
