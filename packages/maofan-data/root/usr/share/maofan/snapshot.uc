@@ -1098,7 +1098,7 @@ for (let mac in keys(offline_candidates)) {
 		wireless: null,
 		dhcp_expires: lease?.expires ?? null,
 		dhcp_static: !!static_hosts[mac],
-		relayed: !!client.relayed,
+		relayed: false,
 		blocked: !!blocked_devices[mac],
 		block_mode: blocked_devices[mac]?.mode ?? null,
 		block_ip: blocked_devices[mac]?.ip ?? null,
