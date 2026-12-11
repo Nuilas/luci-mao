@@ -291,7 +291,7 @@ if (ACTION == 'save') {
 		respond({ ok: true, action: 'delete', ip: ip });
 	}
 
-	let name = type(req.name) == 'string' ? trim(replace(req.name, /[\x00-\x1f]/g, '')) : '';
+	let name = type(req.name) == 'string' ? trim(replace(req.name, /[\r\n\t]/g, ' ')) : '';
 	if (length(name) > 48)
 		name = substr(name, 0, 48);
 	if (!length(name))
