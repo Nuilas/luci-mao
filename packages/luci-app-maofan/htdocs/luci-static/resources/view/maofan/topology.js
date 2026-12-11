@@ -131,7 +131,7 @@ function ensureCss() {
 	var existing = document.getElementById('mf-topology-css');
 	var href = ((typeof L !== 'undefined' && L.resource)
 		? L.resource('maofan/topology.css')
-		: '/luci-static/resources/maofan/topology.css') + '?v=1.6.2';
+		: '/luci-static/resources/maofan/topology.css') + '?v=1.6.4';
 	if (existing) {
 		if (existing.getAttribute('href') !== href)
 			existing.setAttribute('href', href);
@@ -689,8 +689,13 @@ return view.extend({
 				currentWanCards.push({ el: emptyWan, up: false });
 			} else {
 				wans.forEach(function(w) {
-					if (w.rx != null || w.tx != null)
-						primaryRate = { rx: w.rx || 0, tx: w.tx || 0 };
+					if (!primaryRate && (w.rx != null || w.tx != null))
+						primaryRate = {
+							rx: w.rx || 0,
+							tx: w.tx || 0,
+							device: w.device || w.name || '',
+							latency_ms: w.latency_ms
+						};
 					var wCard = add(el('div', 'mf-tp-node-card' + (w.up ? '' : ' is-offline')), [
 						add(el('span', 'mf-tp-node-ico' + (w.up ? ' is-up' : '')), [makeIcon('globe', '')]),
 						add(el('div', 'mf-tp-node-info'), [
@@ -707,12 +712,30 @@ return view.extend({
 				});
 			}
 
-			// Throughput label placed in the WAN->GW gap
+			// Live throughput pill sitting cleanly above/below the WAN->GW wire
 			var wanGap = el('div', 'mf-tp-gap-wan');
 			if (primaryRate) {
+				var downP = core.rateParts(primaryRate.rx);
+				var upP = core.rateParts(primaryRate.tx);
+				var linkSubParts = [];
+				if (primaryRate.device) linkSubParts.push(primaryRate.device);
+				if (primaryRate.latency_ms != null && Number.isFinite(primaryRate.latency_ms)) {
+					linkSubParts.push(primaryRate.latency_ms < 1 ? '<1 ms' : (Math.round(primaryRate.latency_ms) + ' ms'));
+				}
 				wanGap.appendChild(add(el('div', 'mf-tp-rate-pill'), [
-					el('span', 'mf-tp-rate-down', '↓ ' + core.rate(primaryRate.rx)),
-					el('span', 'mf-tp-rate-up', '↑ ' + core.rate(primaryRate.tx))
+					add(el('div', 'mf-tp-rate-row is-down'), [
+						el('span', 'mf-tp-rate-arrow', '↓'),
+						el('strong', 'mf-tp-rate-num', downP.num),
+						el('span', 'mf-tp-rate-unit', downP.unit)
+					]),
+					add(el('div', 'mf-tp-rate-bottom'), [
+						add(el('div', 'mf-tp-rate-row is-up'), [
+							el('span', 'mf-tp-rate-arrow', '↑'),
+							el('strong', 'mf-tp-rate-num', upP.num),
+							el('span', 'mf-tp-rate-unit', upP.unit)
+						]),
+						linkSubParts.length ? el('div', 'mf-tp-rate-meta', linkSubParts.join(' · ')) : null
+					])
 				]));
 			}
 
@@ -863,7 +886,7 @@ return view.extend({
 		state.timer = setInterval(function() {
 			if (!document.hidden && modalBackdrop.style.display === 'none')
 				refreshData();
-		}, 15000);
+		}, 6000);
 
 		return root;
 	},

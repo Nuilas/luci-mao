@@ -6,7 +6,7 @@
 set -eu
 
 REPO="Nuilas/luci-mao"
-DEFAULT_VER="1.6.3"
+DEFAULT_VER="1.6.4"
 DEFAULT_REL="r1"
 API_URL="https://api.github.com/repos/${REPO}/releases/latest"
 MANIFEST_FILE="/etc/maofan/installed-files.list"

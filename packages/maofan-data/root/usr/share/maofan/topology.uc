@@ -666,11 +666,17 @@ for (let mac, c in all_online) {
 }
 sort(wired_clients, (a, b) => (((b.rx ?? 0) + (b.tx ?? 0)) - ((a.rx ?? 0) + (a.tx ?? 0))));
 
-// WAN summary with latest gateway latency from history if available
+// WAN summary with live wan_rates / wan_latest / wan_latencies from maofan-history.json
 let hist = parse(fs.readfile('/tmp/maofan-history.json'));
-let latest_rate = (type(hist?.latest_rate) == 'object') ? hist.latest_rate : {};
+let wan_rates = (type(hist?.wan_rates) == 'object') ? hist.wan_rates : {};
+let wan_latest = (type(hist?.wan_latest) == 'object') ? hist.wan_latest : {};
+let wan_lats = (type(hist?.wan_latencies) == 'object') ? hist.wan_latencies : {};
 let wans_out = [];
 for (let w in (wan_info.wans ?? [])) {
+	let wr = (type(wan_rates[w.name]) == 'object') ? wan_rates[w.name]
+		: ((w.name == wan_info.primary?.name) ? wan_latest : null);
+	let wl = (type(wan_lats[w.name]) == 'object') ? wan_lats[w.name].ms
+		: ((w.name == wan_info.primary?.name) ? hist?.gateway_latency_ms : null);
 	push(wans_out, {
 		name: w.name,
 		label: w.label ?? w.name,
@@ -680,8 +686,9 @@ for (let w in (wan_info.wans ?? [])) {
 		gateway: w.gateway ?? null,
 		device: w.device ?? null,
 		uptime: w.uptime ?? null,
-		rx: (w.name == wan_info.primary?.name) ? (latest_rate.rx ?? null) : null,
-		tx: (w.name == wan_info.primary?.name) ? (latest_rate.tx ?? null) : null
+		latency_ms: wl ?? null,
+		rx: wr?.rx ?? null,
+		tx: wr?.tx ?? null
 	});
 }
 
