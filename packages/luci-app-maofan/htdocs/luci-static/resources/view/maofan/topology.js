@@ -541,13 +541,69 @@ return view.extend({
 		}
 
 		function renderRadioSection(radio, keyPrefix) {
+			var ssids = radio.ssids || [];
 			var totalClients = 0;
-			(radio.ssids || []).forEach(function(s) { totalClients += (s.clients || []).length; });
+			ssids.forEach(function(s) { totalClients += (s.clients || []).length; });
 			var metaParts = [];
 			if (radio.channel) metaParts.push('Kanal ' + radio.channel);
 			if (radio.width) metaParts.push(radio.width);
 
+			function buildClientList(clients, isOpen, extraCls) {
+				var clBox = el('div', 'mf-tp-client-list' + (extraCls ? (' ' + extraCls) : ''));
+				clBox.style.display = isOpen ? '' : 'none';
+				clients.forEach(function(c) {
+					var sigBadge = c.signal != null
+						? el('span', 'mf-tp-sig is-' + signalClass(c.signal), c.signal + ' dBm')
+						: null;
+					var rateTxt = (c.rx != null || c.tx != null)
+						? ('↓ ' + core.rate(c.rx || 0) + ' · ↑ ' + core.rate(c.tx || 0))
+						: (c.rx_rate ? (Math.round(c.rx_rate) + ' Mbps') : '');
+					var blkBadge = c.blocked ? el('span', 'mf-tp-blk', 'İnternet Kesik') : null;
+					clBox.appendChild(add(el('div', 'mf-tp-client-line'), [
+						add(el('div', 'mf-tp-client-left'), [
+							el('span', 'mf-tp-client-name', c.name || c.mac),
+							blkBadge,
+							el('span', 'mf-tp-client-ip', c.ip || c.mac)
+						]),
+						add(el('div', 'mf-tp-client-right'), [
+							sigBadge,
+							rateTxt ? el('span', 'mf-tp-client-rate', rateTxt) : null
+						])
+					]));
+				});
+				return clBox;
+			}
+
 			var sec = el('div', 'mf-tp-radio');
+
+			// Single-SSID radio: merge SSID directly next to band pill to save a row
+			if (ssids.length === 1) {
+				var s0 = ssids[0];
+				var clients0 = s0.clients || [];
+				var expKey0 = keyPrefix + '|' + (s0.device || s0.ssid);
+				var isOpen0 = state.expanded[expKey0] !== undefined ? !!state.expanded[expKey0] : (clients0.length > 0 && clients0.length <= 6);
+				var cntEl0 = el('span', 'mf-tp-radio-cnt', clients0.length + ' cihaz' + (clients0.length ? (isOpen0 ? ' ▾' : ' ▸') : ''));
+				var head0 = add(el('div', 'mf-tp-radio-head' + (clients0.length ? ' is-clickable' : '')), [
+					el('span', 'mf-tp-band ' + bandClass(radio.band), radio.band || 'Wi-Fi'),
+					el('strong', 'mf-tp-ssid-name', s0.ssid || s0.device),
+					metaParts.length ? el('span', 'mf-tp-radio-meta', '· ' + metaParts.join(' · ')) : null,
+					cntEl0
+				]);
+				sec.appendChild(head0);
+				if (clients0.length) {
+					var clBox0 = buildClientList(clients0, isOpen0, 'is-wired-list');
+					sec.appendChild(clBox0);
+					head0.onclick = function() {
+						var next = clBox0.style.display === 'none';
+						state.expanded[expKey0] = next;
+						clBox0.style.display = next ? '' : 'none';
+						cntEl0.textContent = clients0.length + ' cihaz ' + (next ? '▾' : '▸');
+						scheduleRedraw();
+					};
+				}
+				return sec;
+			}
+
 			sec.appendChild(add(el('div', 'mf-tp-radio-head'), [
 				el('span', 'mf-tp-band ' + bandClass(radio.band), radio.band || 'Wi-Fi'),
 				el('span', 'mf-tp-radio-meta', metaParts.join(' · ')),
@@ -555,7 +611,7 @@ return view.extend({
 			]));
 
 			var list = el('div', 'mf-tp-ssid-list');
-			(radio.ssids || []).forEach(function(s) {
+			ssids.forEach(function(s) {
 				var clients = s.clients || [];
 				var expKey = keyPrefix + '|' + (s.device || s.ssid);
 				var isOpen = state.expanded[expKey] !== undefined ? !!state.expanded[expKey] : (clients.length > 0 && clients.length <= 6);
@@ -569,28 +625,7 @@ return view.extend({
 				item.appendChild(row);
 
 				if (clients.length) {
-					var clBox = el('div', 'mf-tp-client-list');
-					clBox.style.display = isOpen ? '' : 'none';
-					clients.forEach(function(c) {
-						var sigBadge = c.signal != null
-							? el('span', 'mf-tp-sig is-' + signalClass(c.signal), c.signal + ' dBm')
-							: null;
-						var rateTxt = (c.rx != null || c.tx != null)
-							? ('↓ ' + core.rate(c.rx || 0) + ' · ↑ ' + core.rate(c.tx || 0))
-							: (c.rx_rate ? (Math.round(c.rx_rate) + ' Mbps') : '');
-						var blkBadge = c.blocked ? el('span', 'mf-tp-blk', 'İnternet Kesik') : null;
-						clBox.appendChild(add(el('div', 'mf-tp-client-line'), [
-							add(el('div', 'mf-tp-client-left'), [
-								el('span', 'mf-tp-client-name', c.name || c.mac),
-								blkBadge,
-								el('span', 'mf-tp-client-ip', c.ip || c.mac)
-							]),
-							add(el('div', 'mf-tp-client-right'), [
-								sigBadge,
-								rateTxt ? el('span', 'mf-tp-client-rate', rateTxt) : null
-							])
-						]));
-					});
+					var clBox = buildClientList(clients, isOpen, '');
 					item.appendChild(clBox);
 					row.onclick = function() {
 						var next = clBox.style.display === 'none';

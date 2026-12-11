@@ -543,6 +543,14 @@ html[data-darkmode="true"] .mf-tp-wrap {
 	font-size: 12px;
 }
 
+.mf-tp-radio-head.is-clickable {
+	cursor: pointer;
+}
+
+.mf-tp-radio-head.is-clickable:hover {
+	filter: brightness(0.97);
+}
+
 .mf-tp-radio-meta {
 	color: var(--tp-muted);
 }
