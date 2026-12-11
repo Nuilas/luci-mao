@@ -2740,13 +2740,14 @@ html[data-darkmode="true"] .mf-dot.is-down {
    B-mode '.is-temp-stack': 48px right-aligned pct matching 52.3℃ right-aligned temperature values */
 .mf-hw-metric-grid {
 	display: grid;
-	grid-template-columns: 38px 36px minmax(64px, 1fr) 114px;
+	grid-template-columns: 72px 38px minmax(64px, 1fr) 114px;
 	align-items: center;
 	gap: 10px;
 }
 
 .mf-hw-metric-grid .mf-hw-label {
 	min-width: 0;
+	white-space: nowrap;
 }
 
 .mf-hw-metric-grid .mf-hw-pct {
@@ -2756,7 +2757,7 @@ html[data-darkmode="true"] .mf-dot.is-down {
 }
 
 .mf-hw-card.is-temp-stack .mf-hw-metric-grid {
-	grid-template-columns: 38px 48px minmax(64px, 1fr) 114px;
+	grid-template-columns: 72px 48px minmax(64px, 1fr) 114px;
 }
 
 .mf-hw-card.is-temp-stack .mf-hw-metric-grid .mf-hw-pct {
@@ -2894,7 +2895,7 @@ html[data-darkmode="true"] .mf-dot.is-down {
 		gap: 10px;
 	}
 	.mf-hw-metric-grid {
-		grid-template-columns: 36px 36px minmax(46px, 1fr) 108px;
+		grid-template-columns: 64px 36px minmax(46px, 1fr) 104px;
 		gap: 6px;
 	}
 }
@@ -3069,13 +3070,14 @@ html[data-darkmode="true"] .mf-dot.is-down {
 /* Temperature gauges: classic 2-col ('grid', default) and aligned B-mode ('stack') */
 .mf-hw-temp-grid {
 	display: grid;
-	grid-template-columns: 38px minmax(0, 1fr);
+	grid-template-columns: 72px minmax(0, 1fr);
 	align-items: center;
 	gap: 10px;
 }
 
 .mf-hw-temp-grid .mf-hw-label {
 	min-width: 0;
+	white-space: nowrap;
 }
 
 .mf-temp-grid {
@@ -3447,18 +3449,22 @@ html[data-darkmode="true"] .mf-dot.is-down {
 
 	/* Router hardware status: avoid memory text clipping & align rows cleanly on mobile */
 	.mf-hw-metric-grid {
-		grid-template-columns: 30px 34px minmax(42px, 1fr) 98px;
+		grid-template-columns: 62px 34px minmax(42px, 1fr) 96px;
 		gap: 6px;
 	}
 	.mf-hw-card.is-temp-stack .mf-hw-metric-grid {
-		grid-template-columns: 30px 46px minmax(42px, 1fr) 98px;
+		grid-template-columns: 62px 46px minmax(42px, 1fr) 96px;
+	}
+	.mf-hw-metric-grid .mf-hw-label,
+	.mf-hw-temp-grid .mf-hw-label {
+		font-size: 12px;
 	}
 	.mf-hw-metric-grid .mf-hw-pct,
 	.mf-temp-grid.is-stack .mf-temp-v {
 		font-size: 12px;
 	}
 	.mf-hw-temp-grid {
-		grid-template-columns: 30px minmax(0, 1fr);
+		grid-template-columns: 62px minmax(0, 1fr);
 		gap: 6px;
 	}
 	.mf-temp-grid.is-stack .mf-temp-gauge {
