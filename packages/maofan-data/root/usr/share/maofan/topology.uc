@@ -686,14 +686,16 @@ if (length(configured_aps) && ssh) {
 				}
 			}
 		}
-		// 2) Check if another paired AP's MAC is learned on a non-uplink wired port of THIS AP
-		if (up_port != null) {
+		let is_wifi_uplink = !!(parsed.has_relayd || length(parsed.sta_bssids ?? []) > 0);
+		// 3) Check if another paired AP's MAC is learned on a non-uplink wired port of THIS AP
+		// (When THIS AP has a Wi-Fi/relayd uplink, all wired br-lan ports are downstream!)
+		if (up_port != null || is_wifi_uplink) {
 			for (let bm in (parsed.bmacs ?? [])) {
-				if (bm.port == up_port) continue;
+				if (up_port != null && bm.port == up_port) continue;
 				let pname = parsed.bports[bm.port] ?? '';
 				if (match(pname, /^(phy|wlan|wl|ath|ra|ap|sta)/)) continue;
 				let child_peer = ap_own_macs[bm.mac];
-				if (child_peer && child_peer.ip != ap.ip && !auto_parent[child_peer.ip]) {
+				if (child_peer && child_peer.ip != ap.ip && !auto_parent[child_peer.ip] && auto_parent[ap.ip] != child_peer.ip) {
 					auto_parent[child_peer.ip] = ap.ip;
 					auto_link[child_peer.ip] = 'wired';
 				}
@@ -725,11 +727,12 @@ if (length(configured_aps) && ssh) {
 			}
 
 			let uplink_port = uplink_ports[ap.ip];
+			let is_wifi_up = !!(parsed.has_relayd || length(parsed.sta_bssids ?? []) > 0);
 			let ap_wired = [];
 			let seen_w = {};
-			if (uplink_port != null) {
+			if (uplink_port != null || is_wifi_up) {
 				for (let bm in (parsed.bmacs ?? [])) {
-					if (bm.port == uplink_port || seen_w[bm.mac])
+					if ((uplink_port != null && bm.port == uplink_port) || seen_w[bm.mac])
 						continue;
 					let pname = parsed.bports[bm.port] ?? ('port' + bm.port);
 					if (match(pname, /^(phy|wlan|wl|ath|ra|ap|sta)/))
