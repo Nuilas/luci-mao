@@ -1,6 +1,6 @@
 #!/bin/sh
 case "$1" in
- list) echo '{"snapshot":{"history":true},"connections":{"ip":"","proto":"","state":"","q":"","limit":200},"device_save":{"mac":"","name":"","icon":"","access":""},"device_block":{"mac":"","blocked":true,"mode":"","ip":""},"static_ip_get":{"mac":""},"static_ip_save":{"mac":"","action":"","ip":"","name":"","gateway_mode":"","dns_mode":"","dns":""},"settings_save":{"wan":"","nav_layout":"","temp_layout":"","brand_title":"","wallpaper_mode":"","update_check":true},"upgrade_start":{"use_mirror":true,"target":""},"upgrade_status":{},"nat_start":{}}' ;;
+ list) echo '{"snapshot":{"history":true},"connections":{"ip":"","proto":"","state":"","q":"","limit":200},"device_save":{"mac":"","name":"","icon":"","access":""},"device_block":{"mac":"","blocked":true,"mode":"","ip":""},"static_ip_get":{"mac":""},"static_ip_save":{"mac":"","action":"","ip":"","name":"","gateway_mode":"","dns_mode":"","dns":""},"settings_save":{"wan":"","nav_layout":"","temp_layout":"","brand_title":"","wallpaper_mode":"","update_check":true},"upgrade_start":{"use_mirror":true,"target":""},"upgrade_status":{},"nat_start":{},"topology":{},"ap_discover":{},"ap_save":{"action":"","ip":"","name":"","parent":"","link_type":""},"ap_test":{"ip":""}}' ;;
  call)
   case "$2" in
    snapshot) exec ucode /usr/share/maofan/snapshot.uc ;;
@@ -12,6 +12,10 @@ case "$1" in
    settings_save) exec ucode /usr/share/maofan/settings_save.uc ;;
    upgrade_start) exec ucode /usr/share/maofan/upgrade.uc start ;;
    upgrade_status) exec ucode /usr/share/maofan/upgrade.uc status ;;
+   topology) exec ucode /usr/share/maofan/topology.uc get ;;
+   ap_discover) exec ucode /usr/share/maofan/topology.uc discover ;;
+   ap_save) exec ucode /usr/share/maofan/topology.uc save ;;
+   ap_test) exec ucode /usr/share/maofan/topology.uc test ;;
    nat_start)
     if mkdir /tmp/maofan-nat.lock 2>/dev/null; then
       ( trap 'rmdir /tmp/maofan-nat.lock 2>/dev/null' EXIT; /usr/libexec/maofan-run nat > /tmp/maofan-nat.log 2>&1 ) </dev/null >/dev/null 2>&1 &

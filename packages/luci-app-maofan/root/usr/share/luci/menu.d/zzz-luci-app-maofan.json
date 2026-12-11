@@ -9,5 +9,16 @@
 		"depends": {
 			"acl": [ "luci-app-maofan" ]
 		}
+	},
+	"admin/topology": {
+		"title": "Ağ Topolojisi",
+		"order": 2,
+		"action": {
+			"type": "view",
+			"path": "maofan/topology"
+		},
+		"depends": {
+			"acl": [ "luci-app-maofan" ]
+		}
 	}
 }
