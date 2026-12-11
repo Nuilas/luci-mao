@@ -3,7 +3,7 @@
 'require maofan.core as core';
 'require maofan.overlays as overlays';
 
-var VERSION = '1.2.0';
+var VERSION = '1.2.1';
 var SVG_NS = 'http://www.w3.org/2000/svg';
 var DEFAULT_VISIBLE_DEVICES = 6;
 
