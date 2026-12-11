@@ -3,6 +3,18 @@
 'require rpc';
 'require maofan.core as core';
 
+var SVG_NS = 'http://www.w3.org/2000/svg';
+
+var ICONS = {
+	globe: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z',
+	router: 'M3 14h18a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2zM6 17.5h.01M10 17.5h.01M16 17.5h2M7 14V7m10 7V7M5 5a3 3 0 0 1 4 0M15 5a3 3 0 0 1 4 0',
+	ap: 'M12 18h.01M8.5 14.5a5 5 0 0 1 7 0M5 11a10 10 0 0 1 14 0M2 7.5a15 15 0 0 1 20 0',
+	wired: 'M4 6h16v10H4zM8 16v3m8-3v3M9 10h.01M12 10h.01M15 10h.01',
+	scan: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4.2-4.2',
+	plus: 'M12 5v14M5 12h14',
+	refresh: 'M20 11a8 8 0 1 0 2 5.3M20 4v7h-7'
+};
+
 var callTopology = rpc.declare({
 	object: 'maofan',
 	method: 'topology',
@@ -41,6 +53,20 @@ function add(parent, children) {
 		if (c) parent.appendChild(c);
 	});
 	return parent;
+}
+
+function svgEl(tag, attrs) {
+	var n = document.createElementNS(SVG_NS, tag);
+	Object.keys(attrs || {}).forEach(function(k) {
+		n.setAttribute(k, attrs[k]);
+	});
+	return n;
+}
+
+function makeIcon(name, cls) {
+	var svg = svgEl('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', class: 'mf-tp-ico ' + (cls || '') });
+	svg.appendChild(svgEl('path', { d: ICONS[name] || ICONS.router }));
+	return svg;
 }
 
 function formatUptime(sec) {
@@ -102,14 +128,19 @@ function copyText(text, btn) {
 }
 
 function ensureCss() {
-	if (document.getElementById('mf-topology-css'))
+	var existing = document.getElementById('mf-topology-css');
+	var href = ((typeof L !== 'undefined' && L.resource)
+		? L.resource('maofan/topology.css')
+		: '/luci-static/resources/maofan/topology.css') + '?v=1.6.2';
+	if (existing) {
+		if (existing.getAttribute('href') !== href)
+			existing.setAttribute('href', href);
 		return;
+	}
 	var link = document.createElement('link');
 	link.id = 'mf-topology-css';
 	link.rel = 'stylesheet';
-	link.href = (typeof L !== 'undefined' && L.resource)
-		? L.resource('maofan/topology.css')
-		: '/luci-static/resources/maofan/topology.css';
+	link.href = href;
 	document.head.appendChild(link);
 }
 
@@ -133,11 +164,11 @@ return view.extend({
 		};
 
 		// Header bar
-		var scanBtn = el('button', 'mf-tp-btn', 'AP Tara');
+		var scanBtn = add(el('button', 'mf-tp-btn'), [makeIcon('scan', 'mf-tp-btn-ico'), el('span', '', 'AP Tara')]);
 		scanBtn.type = 'button';
-		var addBtn = el('button', 'mf-tp-btn mf-tp-btn-primary', '+ AP Ekle');
+		var addBtn = add(el('button', 'mf-tp-btn mf-tp-btn-primary'), [makeIcon('plus', 'mf-tp-btn-ico'), el('span', '', 'AP Ekle')]);
 		addBtn.type = 'button';
-		var refreshBtn = el('button', 'mf-tp-btn', 'Yenile');
+		var refreshBtn = add(el('button', 'mf-tp-btn'), [makeIcon('refresh', 'mf-tp-btn-ico'), el('span', '', 'Yenile')]);
 		refreshBtn.type = 'button';
 
 		var header = add(el('div', 'mf-tp-header'), [
@@ -419,37 +450,126 @@ return view.extend({
 			}
 		};
 
-		function renderRadioBlock(radio, keyPrefix) {
+		var currentTreeEl = null;
+		var currentSvgEl = null;
+		var currentGwCard = null;
+		var currentWanCards = [];
+		var currentBranchTargets = [];
+
+		function drawBezierLines() {
+			if (!currentTreeEl || !currentSvgEl || !currentGwCard)
+				return;
+			var rect = currentTreeEl.getBoundingClientRect();
+			if (rect.width < 680) {
+				currentSvgEl.replaceChildren();
+				return;
+			}
+			var w = Math.ceil(rect.width);
+			var h = Math.ceil(rect.height);
+			currentSvgEl.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+			currentSvgEl.setAttribute('width', w);
+			currentSvgEl.setAttribute('height', h);
+			currentSvgEl.replaceChildren();
+
+			var gwRect = currentGwCard.getBoundingClientRect();
+			var gwLeftX = gwRect.left - rect.left;
+			var gwRightX = gwRect.right - rect.left;
+			var gwMidY = (gwRect.top + gwRect.bottom) / 2 - rect.top;
+
+			// Draw curves from each WAN card -> Gateway left
+			currentWanCards.forEach(function(item) {
+				var r = item.el.getBoundingClientRect();
+				var x1 = r.right - rect.left;
+				var y1 = (r.top + r.bottom) / 2 - rect.top;
+				var x2 = gwLeftX;
+				var y2 = gwMidY;
+				var cx = (x1 + x2) / 2;
+				var d = 'M ' + x1.toFixed(1) + ' ' + y1.toFixed(1) +
+					' C ' + cx.toFixed(1) + ' ' + y1.toFixed(1) + ', ' +
+					cx.toFixed(1) + ' ' + y2.toFixed(1) + ', ' +
+					x2.toFixed(1) + ' ' + y2.toFixed(1);
+				currentSvgEl.appendChild(svgEl('path', {
+					d: d,
+					class: 'mf-tp-wire' + (item.up ? ' is-up' : ' is-down')
+				}));
+				if (item.up) {
+					currentSvgEl.appendChild(svgEl('path', {
+						d: d,
+						class: 'mf-tp-wire-flow'
+					}));
+				}
+			});
+
+			// Draw smooth fan curves from Gateway right -> each branch card left
+			currentBranchTargets.forEach(function(item) {
+				var r = item.el.getBoundingClientRect();
+				if (!r.height) return;
+				var x1 = gwRightX;
+				var y1 = gwMidY;
+				var x2 = r.left - rect.left;
+				var y2 = (r.top + Math.min(r.bottom, r.top + 52)) / 2 - rect.top;
+				var dx = Math.max(24, (x2 - x1) * 0.52);
+				var d = 'M ' + x1.toFixed(1) + ' ' + y1.toFixed(1) +
+					' C ' + (x1 + dx).toFixed(1) + ' ' + y1.toFixed(1) + ', ' +
+					(x2 - dx).toFixed(1) + ' ' + y2.toFixed(1) + ', ' +
+					x2.toFixed(1) + ' ' + y2.toFixed(1);
+				currentSvgEl.appendChild(svgEl('path', {
+					d: d,
+					class: 'mf-tp-wire' + (item.active ? ' is-up' : '')
+				}));
+				if (item.active) {
+					currentSvgEl.appendChild(svgEl('path', {
+						d: d,
+						class: 'mf-tp-wire-flow is-branch'
+					}));
+				}
+				currentSvgEl.appendChild(svgEl('circle', {
+					cx: x2.toFixed(1),
+					cy: y2.toFixed(1),
+					r: '3',
+					class: 'mf-tp-wire-node' + (item.active ? ' is-up' : '')
+				}));
+			});
+		}
+
+		function scheduleRedraw() {
+			requestAnimationFrame(drawBezierLines);
+		}
+
+		if (typeof window !== 'undefined') {
+			window.addEventListener('resize', scheduleRedraw);
+		}
+
+		function renderRadioSection(radio, keyPrefix) {
 			var totalClients = 0;
 			(radio.ssids || []).forEach(function(s) { totalClients += (s.clients || []).length; });
 			var metaParts = [];
 			if (radio.channel) metaParts.push('Kanal ' + radio.channel);
 			if (radio.width) metaParts.push(radio.width);
 
-			var block = el('div', 'mf-tp-group');
-			var head = add(el('div', 'mf-tp-group-head'), [
+			var sec = el('div', 'mf-tp-radio');
+			sec.appendChild(add(el('div', 'mf-tp-radio-head'), [
 				el('span', 'mf-tp-band ' + bandClass(radio.band), radio.band || 'Wi-Fi'),
-				el('span', 'mf-tp-group-meta', metaParts.join(' · ')),
-				el('span', 'mf-tp-group-cnt', totalClients + ' istemci')
-			]);
-			block.appendChild(head);
+				el('span', 'mf-tp-radio-meta', metaParts.join(' · ')),
+				el('span', 'mf-tp-radio-cnt', totalClients + ' istemci')
+			]));
 
-			var ssidList = el('div', 'mf-tp-ssid-list');
+			var list = el('div', 'mf-tp-ssid-list');
 			(radio.ssids || []).forEach(function(s) {
 				var clients = s.clients || [];
 				var expKey = keyPrefix + '|' + (s.device || s.ssid);
-				var isOpen = !!state.expanded[expKey];
+				var isOpen = state.expanded[expKey] !== undefined ? !!state.expanded[expKey] : (clients.length > 0 && clients.length <= 6);
 
-				var row = el('div', 'mf-tp-ssid-row' + (clients.length ? ' is-clickable' : ''));
-				var main = add(el('div', 'mf-tp-ssid-main'), [
-					el('span', 'mf-tp-ssid-arrow', clients.length ? (isOpen ? '▾' : '▸') : '·'),
+				var item = el('div', 'mf-tp-ssid-item');
+				var row = add(el('div', 'mf-tp-ssid-row' + (clients.length ? ' is-clickable' : '')), [
+					el('span', 'mf-tp-ssid-caret', clients.length ? (isOpen ? '▾' : '▸') : '·'),
 					el('strong', 'mf-tp-ssid-name', s.ssid || s.device),
 					el('span', 'mf-tp-ssid-cnt', clients.length + ' cihaz')
 				]);
-				row.appendChild(main);
+				item.appendChild(row);
 
 				if (clients.length) {
-					var clBox = el('div', 'mf-tp-clients');
+					var clBox = el('div', 'mf-tp-client-list');
 					clBox.style.display = isOpen ? '' : 'none';
 					clients.forEach(function(c) {
 						var sigBadge = c.signal != null
@@ -457,59 +577,66 @@ return view.extend({
 							: null;
 						var rateTxt = (c.rx != null || c.tx != null)
 							? ('↓ ' + core.rate(c.rx || 0) + ' · ↑ ' + core.rate(c.tx || 0))
-							: (c.rx_rate ? (Math.round(c.rx_rate) + ' Mbps PHY') : '');
+							: (c.rx_rate ? (Math.round(c.rx_rate) + ' Mbps') : '');
 						var blkBadge = c.blocked ? el('span', 'mf-tp-blk', 'İnternet Kesik') : null;
-						clBox.appendChild(add(el('div', 'mf-tp-client-row'), [
-							add(el('div', 'mf-tp-client-id'), [
+						clBox.appendChild(add(el('div', 'mf-tp-client-line'), [
+							add(el('div', 'mf-tp-client-left'), [
 								el('span', 'mf-tp-client-name', c.name || c.mac),
 								blkBadge,
 								el('span', 'mf-tp-client-ip', c.ip || c.mac)
 							]),
-							add(el('div', 'mf-tp-client-metrics'), [
+							add(el('div', 'mf-tp-client-right'), [
 								sigBadge,
 								rateTxt ? el('span', 'mf-tp-client-rate', rateTxt) : null
 							])
 						]));
 					});
-					row.appendChild(clBox);
-					main.onclick = function() {
-						state.expanded[expKey] = !state.expanded[expKey];
-						clBox.style.display = state.expanded[expKey] ? '' : 'none';
-						main.firstChild.textContent = state.expanded[expKey] ? '▾' : '▸';
+					item.appendChild(clBox);
+					row.onclick = function() {
+						var next = clBox.style.display === 'none';
+						state.expanded[expKey] = next;
+						clBox.style.display = next ? '' : 'none';
+						row.firstChild.textContent = next ? '▾' : '▸';
+						scheduleRedraw();
 					};
 				}
-				ssidList.appendChild(row);
+				list.appendChild(item);
 			});
-			block.appendChild(ssidList);
-			return block;
+			sec.appendChild(list);
+			return sec;
 		}
 
 		function renderApTreeNode(ap, allAps, depth) {
 			var wrap = el('div', 'mf-tp-ap-wrap');
-			var card = el('div', 'mf-tp-ap-card' + (ap.online ? '' : ' is-offline'));
+			var card = el('div', 'mf-tp-branch-card' + (ap.online ? '' : ' is-offline'));
 
 			var editBtn = el('button', 'mf-tp-mini-btn', 'Düzenle');
 			editBtn.type = 'button';
 			editBtn.onclick = function() { openModal(ap, false); };
 
-			var head = add(el('div', 'mf-tp-ap-head'), [
-				add(el('div', 'mf-tp-ap-title-wrap'), [
-					el('i', 'mf-tp-dot ' + (ap.online ? 'is-up' : 'is-down')),
-					el('strong', 'mf-tp-ap-name', ap.name || ap.hostname || ap.ip),
-					el('span', 'mf-tp-pill is-link', linkLabel(ap.link_type)),
-					el('span', 'mf-tp-ap-ip', ap.ip)
+			var head = add(el('div', 'mf-tp-branch-head'), [
+				add(el('div', 'mf-tp-branch-id'), [
+					add(el('span', 'mf-tp-badge-ico is-ap'), [makeIcon('ap', '')]),
+					add(el('div', 'mf-tp-branch-titles'), [
+						add(el('div', 'mf-tp-branch-title-row'), [
+							el('i', 'mf-tp-dot ' + (ap.online ? 'is-up' : 'is-down')),
+							el('strong', 'mf-tp-branch-name', ap.name || ap.hostname || ap.ip),
+							el('span', 'mf-tp-pill is-link', linkLabel(ap.link_type))
+						]),
+						el('span', 'mf-tp-branch-sub', ap.ip + (ap.model ? (' · ' + ap.model) : '') + (ap.online && ap.uptime != null ? (' · ' + formatUptime(ap.uptime)) : ''))
+					])
 				]),
-				add(el('div', 'mf-tp-ap-right'), [
-					ap.online ? el('span', 'mf-tp-muted', (ap.client_count || 0) + ' istemci · ' + formatUptime(ap.uptime)) : el('span', 'mf-tp-err-txt', ap.error || 'Çevrimdışı'),
+				add(el('div', 'mf-tp-branch-right'), [
+					ap.online ? el('span', 'mf-tp-count-pill', (ap.client_count || 0) + ' istemci') : el('span', 'mf-tp-err-txt', ap.error || 'Çevrimdışı'),
 					editBtn
 				])
 			]);
 			card.appendChild(head);
 
 			if (ap.online && (ap.radios || []).length) {
-				var body = el('div', 'mf-tp-ap-body');
+				var body = el('div', 'mf-tp-branch-body');
 				ap.radios.forEach(function(r, idx) {
-					body.appendChild(renderRadioBlock(r, ap.ip + '|' + idx));
+					body.appendChild(renderRadioSection(r, ap.ip + '|' + idx));
 				});
 				card.appendChild(body);
 			} else if (ap.online) {
@@ -518,7 +645,6 @@ return view.extend({
 
 			wrap.appendChild(card);
 
-			// Render daisy-chained child APs (e.g. 192.168.1.2 -> 192.168.1.5)
 			if (depth < 4) {
 				var children = allAps.filter(function(child) { return child.parent === ap.ip; });
 				if (children.length) {
@@ -529,7 +655,7 @@ return view.extend({
 					wrap.appendChild(subBranch);
 				}
 			}
-			return wrap;
+			return { wrap: wrap, card: card };
 		}
 
 		function renderTopology(d) {
@@ -544,82 +670,125 @@ return view.extend({
 			}
 			statusNote.style.display = 'none';
 
+			currentWanCards = [];
+			currentBranchTargets = [];
+
 			// 1. Left column: WANs
 			var wanCol = el('div', 'mf-tp-col-wan');
 			var wans = d.wans || [];
+			var primaryRate = null;
 			if (!wans.length) {
-				wanCol.appendChild(add(el('div', 'mf-tp-node-card'), [
-					el('span', 'mf-tp-node-k', 'DIŞ AĞ'),
-					el('strong', 'mf-tp-node-v', 'WAN Yok')
-				]));
+				var emptyWan = add(el('div', 'mf-tp-node-card'), [
+					add(el('span', 'mf-tp-node-ico'), [makeIcon('globe', '')]),
+					add(el('div', 'mf-tp-node-info'), [
+						el('span', 'mf-tp-node-k', 'DIŞ AĞ'),
+						el('strong', 'mf-tp-node-v', 'WAN Yok')
+					])
+				]);
+				wanCol.appendChild(emptyWan);
+				currentWanCards.push({ el: emptyWan, up: false });
 			} else {
 				wans.forEach(function(w) {
-					var speedTxt = (w.rx != null || w.tx != null)
-						? ('↓ ' + core.rate(w.rx || 0) + '  ↑ ' + core.rate(w.tx || 0))
-						: (w.proto ? String(w.proto).toUpperCase() : '');
-					wanCol.appendChild(add(el('div', 'mf-tp-node-card' + (w.up ? '' : ' is-offline')), [
-						add(el('div', 'mf-tp-node-top'), [
-							el('i', 'mf-tp-dot ' + (w.up ? 'is-up' : 'is-down')),
-							el('span', 'mf-tp-node-k', w.label || w.name)
-						]),
-						el('strong', 'mf-tp-node-v', w.ip || (w.up ? 'Bağlı' : 'Çevrimdışı')),
-						speedTxt ? el('span', 'mf-tp-node-sub', speedTxt) : null
-					]));
+					if (w.rx != null || w.tx != null)
+						primaryRate = { rx: w.rx || 0, tx: w.tx || 0 };
+					var wCard = add(el('div', 'mf-tp-node-card' + (w.up ? '' : ' is-offline')), [
+						add(el('span', 'mf-tp-node-ico' + (w.up ? ' is-up' : '')), [makeIcon('globe', '')]),
+						add(el('div', 'mf-tp-node-info'), [
+							add(el('div', 'mf-tp-node-top'), [
+								el('i', 'mf-tp-dot ' + (w.up ? 'is-up' : 'is-down')),
+								el('span', 'mf-tp-node-k', w.label || w.name)
+							]),
+							el('strong', 'mf-tp-node-v', w.ip || (w.up ? 'Bağlı' : 'Çevrimdışı')),
+							el('span', 'mf-tp-node-sub', w.proto ? String(w.proto).toUpperCase() : '')
+						])
+					]);
+					wanCol.appendChild(wCard);
+					currentWanCards.push({ el: wCard, up: !!w.up });
 				});
 			}
 
-			// 2. Middle column: Gateway node
+			// Throughput label placed in the WAN->GW gap
+			var wanGap = el('div', 'mf-tp-gap-wan');
+			if (primaryRate) {
+				wanGap.appendChild(add(el('div', 'mf-tp-rate-pill'), [
+					el('span', 'mf-tp-rate-down', '↓ ' + core.rate(primaryRate.rx)),
+					el('span', 'mf-tp-rate-up', '↑ ' + core.rate(primaryRate.tx))
+				]));
+			}
+
+			// 2. Center column: Gateway hero node
 			var gw = d.gateway || {};
 			var totalApClients = 0;
 			(d.aps || []).forEach(function(a) { totalApClients += (a.client_count || 0); });
 			var totalWired = (d.wired_clients || []).length;
 			var gwCard = add(el('div', 'mf-tp-node-card is-gateway'), [
-				el('span', 'mf-tp-node-k', 'ANA YÖNLENDİRİCİ'),
-				el('strong', 'mf-tp-node-v', gw.hostname || 'OpenWrt'),
-				el('span', 'mf-tp-node-sub', (gw.ip || '192.168.1.1') + ' · ' + formatUptime(gw.uptime)),
-				el('span', 'mf-tp-node-sub', (d.aps || []).length + ' AP · ' + (totalApClients + totalWired) + ' cihaz')
+				add(el('span', 'mf-tp-node-ico is-hero'), [makeIcon('router', '')]),
+				add(el('div', 'mf-tp-node-info'), [
+					el('span', 'mf-tp-node-k', 'ANA YÖNLENDİRİCİ'),
+					el('strong', 'mf-tp-node-v', gw.hostname || 'OpenWrt'),
+					el('span', 'mf-tp-node-sub', (gw.ip || '192.168.1.1') + ' · ' + formatUptime(gw.uptime)),
+					el('span', 'mf-tp-node-sub', (d.aps || []).length + ' AP · ' + (totalApClients + totalWired) + ' cihaz')
+				])
 			]);
+			currentGwCard = gwCard;
 
-			// 3. Right column: Branch tree (Gateway Wi-Fi + APs + Wired)
+			// 3. Right column: Branch cards (Gateway Wi-Fi + APs + Wired)
 			var branchCol = el('div', 'mf-tp-col-branches');
 
-			// Gateway local radios (if any)
-			(gw.radios || []).forEach(function(r, idx) {
-				branchCol.appendChild(renderRadioBlock(r, 'gw|' + idx));
-			});
+			if ((gw.radios || []).length) {
+				var gwWifiCard = el('div', 'mf-tp-branch-card');
+				var gwWifiBody = el('div', 'mf-tp-branch-body');
+				gw.radios.forEach(function(r, idx) {
+					gwWifiBody.appendChild(renderRadioSection(r, 'gw|' + idx));
+				});
+				gwWifiCard.appendChild(gwWifiBody);
+				branchCol.appendChild(gwWifiCard);
+				currentBranchTargets.push({ el: gwWifiCard, active: true });
+			}
 
-			// Root APs (parent === 'gateway' or parent not found)
 			var aps = d.aps || [];
 			var apIpSet = {};
 			aps.forEach(function(a) { apIpSet[a.ip] = true; });
 			var rootAps = aps.filter(function(a) { return !a.parent || a.parent === 'gateway' || !apIpSet[a.parent]; });
 			rootAps.forEach(function(ap) {
-				branchCol.appendChild(renderApTreeNode(ap, aps, 0));
+				var built = renderApTreeNode(ap, aps, 0);
+				branchCol.appendChild(built.wrap);
+				currentBranchTargets.push({ el: built.card, active: !!ap.online });
 			});
 
 			if (!aps.length) {
 				var emptyApBtn = el('button', 'mf-tp-btn mf-tp-btn-sm mf-tp-btn-primary', 'AP Tara ve Ekle');
 				emptyApBtn.type = 'button';
 				emptyApBtn.onclick = function() { openModal(null, true); };
-				branchCol.appendChild(add(el('div', 'mf-tp-ap-prompt'), [
+				var promptEl = add(el('div', 'mf-tp-ap-prompt'), [
 					add(el('div', ''), [
 						el('strong', '', 'Henüz Access Point eklenmedi'),
-						el('div', 'mf-tp-muted', 'Ağdaki OpenWrt AP cihazlarını otomatik tarayıp SSID ve istemci dağılımını görebilirsiniz.')
+						el('div', 'mf-tp-muted', 'Ağdaki OpenWrt AP cihazlarını tarayıp SSID ve istemci dağılımını görebilirsiniz.')
 					]),
 					emptyApBtn
-				]));
+				]);
+				branchCol.appendChild(promptEl);
+				currentBranchTargets.push({ el: promptEl, active: false });
 			}
 
-			// Wired / Direct LAN Clients group
+			// Wired / Direct LAN Clients card
 			var wired = d.wired_clients || [];
-			var wiredOpen = state.expanded['__wired__'] !== false; // default expanded
-			var wiredBlock = el('div', 'mf-tp-group');
-			var wiredHead = add(el('div', 'mf-tp-group-head is-clickable'), [
-				el('span', 'mf-tp-band is-wired', 'KABLOLU / LAN'),
-				el('span', 'mf-tp-group-meta', gw.lan_dev || 'br-lan'),
-				el('span', 'mf-tp-group-cnt', wired.length + ' cihaz ' + (wiredOpen ? '▾' : '▸'))
+			var wiredOpen = state.expanded['__wired__'] !== false;
+			var wiredCard = el('div', 'mf-tp-branch-card');
+			var wiredHead = add(el('div', 'mf-tp-branch-head is-clickable'), [
+				add(el('div', 'mf-tp-branch-id'), [
+					add(el('span', 'mf-tp-badge-ico'), [makeIcon('wired', '')]),
+					add(el('div', 'mf-tp-branch-titles'), [
+						add(el('div', 'mf-tp-branch-title-row'), [
+							el('strong', 'mf-tp-branch-name', 'Kablolu / Yerel Ağ'),
+							el('span', 'mf-tp-pill is-link', gw.lan_dev || 'br-lan')
+						]),
+						el('span', 'mf-tp-branch-sub', 'Doğrudan bağlı istemciler')
+					])
+				]),
+				el('span', 'mf-tp-count-pill', wired.length + ' cihaz ' + (wiredOpen ? '▾' : '▸'))
 			]);
-			var wiredList = el('div', 'mf-tp-clients');
+			var wiredList = el('div', 'mf-tp-client-list is-wired-list');
 			wiredList.style.display = wiredOpen ? '' : 'none';
 			if (!wired.length) {
 				wiredList.appendChild(el('div', 'mf-tp-empty-sub', 'Doğrudan bağlı kablolu cihaz yok'));
@@ -630,14 +799,14 @@ return view.extend({
 						: '';
 					var blkBadge = c.blocked ? el('span', 'mf-tp-blk', 'İnternet Kesik') : null;
 					var relBadge = c.relayed ? el('span', 'mf-tp-pill is-link', 'relayd') : null;
-					wiredList.appendChild(add(el('div', 'mf-tp-client-row'), [
-						add(el('div', 'mf-tp-client-id'), [
+					wiredList.appendChild(add(el('div', 'mf-tp-client-line'), [
+						add(el('div', 'mf-tp-client-left'), [
 							el('span', 'mf-tp-client-name', c.name || c.mac),
 							relBadge,
 							blkBadge,
 							el('span', 'mf-tp-client-ip', c.ip || c.mac)
 						]),
-						add(el('div', 'mf-tp-client-metrics'), [
+						add(el('div', 'mf-tp-client-right'), [
 							rateTxt ? el('span', 'mf-tp-client-rate', rateTxt) : null
 						])
 					]));
@@ -648,25 +817,31 @@ return view.extend({
 				var open = state.expanded['__wired__'] !== false;
 				wiredList.style.display = open ? '' : 'none';
 				wiredHead.lastChild.textContent = wired.length + ' cihaz ' + (open ? '▾' : '▸');
+				scheduleRedraw();
 			};
-			add(wiredBlock, [wiredHead, wiredList]);
-			branchCol.appendChild(wiredBlock);
+			add(wiredCard, [wiredHead, wiredList]);
+			branchCol.appendChild(wiredCard);
+			currentBranchTargets.push({ el: wiredCard, active: wired.length > 0 });
 
+			var svgOverlay = svgEl('svg', { class: 'mf-tp-svg-layer', 'aria-hidden': 'true' });
 			var tree = add(el('div', 'mf-tp-tree'), [
+				svgOverlay,
 				wanCol,
-				el('div', 'mf-tp-connector'),
+				wanGap,
 				gwCard,
-				el('div', 'mf-tp-connector'),
+				el('div', 'mf-tp-gap-fan'),
 				branchCol
 			]);
+			currentTreeEl = tree;
+			currentSvgEl = svgOverlay;
 			canvas.replaceChildren(tree);
+			scheduleRedraw();
 		}
 
 		async function refreshData() {
 			if (state.busy) return;
 			state.busy = true;
 			refreshBtn.disabled = true;
-			refreshBtn.textContent = 'Yenileniyor…';
 			try {
 				var res = await callTopology();
 				renderTopology(res);
@@ -676,7 +851,6 @@ return view.extend({
 			} finally {
 				state.busy = false;
 				refreshBtn.disabled = false;
-				refreshBtn.textContent = 'Yenile';
 			}
 		}
 
@@ -686,7 +860,6 @@ return view.extend({
 
 		renderTopology(initialData);
 
-		// Auto-refresh every 15s while tab is visible
 		state.timer = setInterval(function() {
 			if (!document.hidden && modalBackdrop.style.display === 'none')
 				refreshData();
