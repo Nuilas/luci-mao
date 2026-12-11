@@ -3,7 +3,7 @@
 'require maofan.core as core';
 'require maofan.overlays as overlays';
 
-var VERSION = '1.4.1';
+var VERSION = '1.5.0';
 var SVG_NS = 'http://www.w3.org/2000/svg';
 var DEFAULT_VISIBLE_DEVICES = 6;
 
@@ -1627,6 +1627,92 @@ function mount(root, api) {
 		var errorEl = el('div', 'mf-notice warn', '');
 		errorEl.style.display = 'none';
 
+		// Network Connection 3-node Topology Card (WAN <-> Router <-> Clients)
+		var topoBadgeDot = el('i', 'mf-topo-badge-dot');
+		var topoBadgeText = el('span', '', 'Denetleniyor');
+		var topoBadge = add(el('span', 'mf-topo-badge'), [topoBadgeDot, topoBadgeText]);
+		var topoHead = add(el('div', 'mf-topo-head'), [
+			el('span', 'mf-topo-title', 'Ağ Bağlantısı'),
+			topoBadge
+		]);
+
+		var topoWanTitle = el('strong', 'mf-topo-node-title', 'İnternet');
+		var topoWanSub = el('span', 'mf-topo-node-sub', '—');
+		var topoWanNode = add(el('div', 'mf-topo-node'), [
+			add(el('div', 'mf-topo-icon'), [icon('globe', 'mf-topo-svg')]),
+			topoWanTitle,
+			topoWanSub
+		]);
+
+		var topoWanLat = el('span', 'mf-topo-link-label', 'Gecikme —');
+		var topoLinkLeft = add(el('div', 'mf-topo-link'), [
+			topoWanLat,
+			add(el('div', 'mf-topo-track'), [
+				el('span', 'mf-topo-dot is-a'),
+				el('span', 'mf-topo-dot is-b')
+			])
+		]);
+
+		var topoRouterTitle = el('strong', 'mf-topo-node-title', 'OpenWrt');
+		var topoRouterNode = add(el('div', 'mf-topo-node'), [
+			add(el('div', 'mf-topo-icon is-hero'), [icon('router', 'mf-topo-svg')]),
+			topoRouterTitle,
+			el('span', 'mf-topo-node-sub', 'Bu Yönlendirici')
+		]);
+
+		var topoLanLabel = el('span', 'mf-topo-link-label', 'LAN · br-lan');
+		var topoLinkRight = add(el('div', 'mf-topo-link'), [
+			topoLanLabel,
+			add(el('div', 'mf-topo-track'), [
+				el('span', 'mf-topo-dot is-a'),
+				el('span', 'mf-topo-dot is-b')
+			])
+		]);
+
+		var topoDevTitle = el('strong', 'mf-topo-node-title', '0 Cihaz');
+		var topoDevSub = el('span', 'mf-topo-node-sub', 'Çevrimiçi');
+		var topoDevNode = add(el('button', 'mf-topo-node is-clickable'), [
+			add(el('div', 'mf-topo-icon'), [icon('devices', 'mf-topo-svg')]),
+			topoDevTitle,
+			topoDevSub
+		]);
+		topoDevNode.type = 'button';
+		topoDevNode.title = 'İstemci listesine git';
+
+		var topoFlow = add(el('div', 'mf-topo-flow'), [
+			topoWanNode,
+			topoLinkLeft,
+			topoRouterNode,
+			topoLinkRight,
+			topoDevNode
+		]);
+
+		function makeTopoMeta(label) {
+			var v = el('strong', 'mf-topo-meta-val', '—');
+			var col = add(el('div', 'mf-topo-meta-col'), [
+				el('span', 'mf-topo-meta-k', label),
+				v
+			]);
+			return { col: col, valEl: v };
+		}
+		var topoMetaIp = makeTopoMeta('WAN IP');
+		var topoMetaLat = makeTopoMeta('Ağ Geçidi Gecikmesi');
+		var topoMetaDns = makeTopoMeta('DNS');
+		var topoMetaUp = makeTopoMeta('Bağlantı Süresi');
+
+		var topoMeta = add(el('div', 'mf-topo-meta'), [
+			topoMetaIp.col,
+			topoMetaLat.col,
+			topoMetaDns.col,
+			topoMetaUp.col
+		]);
+
+		var topoCard = add(el('section', 'mf-card mf-topo-card'), [
+			topoHead,
+			topoFlow,
+			topoMeta
+		]);
+
 		// 4 KPI metric cards
 		function makeRateCard(title, iconName, colorCls, noteText) {
 			var c = el('section', 'mf-card mf-kpi');
@@ -1985,7 +2071,12 @@ function mount(root, api) {
 			rightBottomCol
 		]);
 
-		add(root, [top, errorEl, metrics, rowMid, rowBottom, portsCard]);
+		topoDevNode.onclick = function() {
+			if (devicesCard && typeof devicesCard.scrollIntoView === 'function')
+				devicesCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		};
+
+		add(root, [top, errorEl, topoCard, metrics, rowMid, rowBottom, portsCard]);
 
 		var overlayHelpers = {
 			icon: icon,
@@ -2019,6 +2110,21 @@ function mount(root, api) {
 			statusDevText: statusDevText,
 			statusUptimeText: statusUptimeText,
 			errorEl: errorEl,
+			topoBadge: topoBadge,
+			topoBadgeText: topoBadgeText,
+			topoWanTitle: topoWanTitle,
+			topoWanSub: topoWanSub,
+			topoWanLat: topoWanLat,
+			topoLinkLeft: topoLinkLeft,
+			topoRouterTitle: topoRouterTitle,
+			topoLanLabel: topoLanLabel,
+			topoLinkRight: topoLinkRight,
+			topoDevTitle: topoDevTitle,
+			topoDevSub: topoDevSub,
+			topoMetaIp: topoMetaIp.valEl,
+			topoMetaLat: topoMetaLat.valEl,
+			topoMetaDns: topoMetaDns.valEl,
+			topoMetaUp: topoMetaUp.valEl,
 			downNum: downCard.numEl,
 			downUnit: downCard.unitEl,
 			downNote: downCard.noteEl,
@@ -2496,6 +2602,39 @@ function mount(root, api) {
 		setText(ui.natTitleEl, isMultiWan ? 'NAT Türü' : uplink.natTitle);
 		setText(ui.statusDevText, (s.clients || []).length + ' çevrimiçi istemci');
 		setText(ui.statusUptimeText, 'Çalışma: ' + formatUptime(s.uptime));
+
+		// Network Topology Card
+		var topoWanUp = !!(activeWan && activeWan.up);
+		var topoState = wanSummary.state || (topoWanUp ? 'ok' : 'down');
+		ui.topoBadge.className = 'mf-topo-badge is-' + topoState;
+		setText(ui.topoBadgeText, topoState === 'ok' ? 'Bağlı' : (topoState === 'partial' ? 'Kısmi' : 'Bağlı Değil'));
+		setText(ui.topoWanTitle, isMultiWan ? ('Çoklu WAN (' + wanSummary.online + '/' + wanSummary.total + ')') : (uplink.role === 'lan' ? 'Üst Ağ' : 'İnternet'));
+		setText(ui.topoWanSub, !topoWanUp ? 'Bağlı Değil' : (uplink.proto || formatWanProto(activeWan && activeWan.proto)));
+		var topoLat = activeWan && activeWan.gateway_latency_ms;
+		var topoLatStr = (topoLat != null && Number.isFinite(topoLat))
+			? (topoLat < 1 ? '<1 ms' : (Math.round(topoLat) + ' ms'))
+			: (topoWanUp ? 'Ölçülüyor' : '—');
+		setText(ui.topoWanLat, topoWanUp ? ('Gecikme ' + topoLatStr) : 'Bağlantı yok');
+		ui.topoLinkLeft.classList.toggle('is-active', topoWanUp);
+		ui.topoLinkLeft.classList.toggle('is-down', !topoWanUp);
+		setText(ui.topoRouterTitle, (s.board && s.board.hostname) || 'OpenWrt');
+		var activeRadios = (s.radios || []).filter(function(r) { return r && r.up !== false && r.band; });
+		var radioBands = [];
+		activeRadios.forEach(function(r) {
+			if (radioBands.indexOf(r.band) === -1)
+				radioBands.push(r.band);
+		});
+		setText(ui.topoLanLabel, radioBands.length ? ('Wi-Fi ' + radioBands.join(' / ')) : 'LAN · br-lan');
+		var onlineCount = (s.clients || []).length;
+		ui.topoLinkRight.classList.toggle('is-active', onlineCount > 0);
+		setText(ui.topoDevTitle, onlineCount + ' Cihaz');
+		setText(ui.topoDevSub, onlineCount > 0 ? 'Çevrimiçi' : 'Cihaz yok');
+		setText(ui.topoMetaIp, (activeWan && activeWan.ip) || '—');
+		setText(ui.topoMetaLat, topoLatStr);
+		var topoDnsList = (activeWan && activeWan.dns) || [];
+		setText(ui.topoMetaDns, topoDnsList.length ? topoDnsList[0] : 'Yerel DNS');
+		var topoUpSec = (activeWan && activeWan.uptime != null) ? activeWan.uptime : s.uptime;
+		setText(ui.topoMetaUp, topoWanUp ? formatUptime(topoUpSec) : '—');
 
 		if (errorText) {
 			setText(ui.errorEl, errorText);
