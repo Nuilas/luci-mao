@@ -134,6 +134,7 @@ const REMOTE_PROBE_SH =
 	'printf "HOST\\t%s\\n" "$(cat /proc/sys/kernel/hostname 2>/dev/null)";' +
 	'printf "MODEL\\t%s\\n" "$(cat /tmp/sysinfo/model 2>/dev/null)";' +
 	'printf "UPTIME\\t%s\\n" "$(cut -d. -f1 /proc/uptime 2>/dev/null)";' +
+	'for a in /sys/class/net/*/address; do [ -r "$a" ] && printf "MAC\\t%s\\n" "$(cat "$a" 2>/dev/null)"; done;' +
 	'for d in $(iwinfo 2>/dev/null | awk "/ESSID:/{print \\$1}"); do ' +
 	'info=$(iwinfo "$d" info 2>/dev/null);' +
 	'ssid=$(printf "%s\\n" "$info" | sed -n "s/.*ESSID: \\"\\(.*\\)\\"/\\1/p" | head -n1);' +
@@ -163,12 +164,14 @@ function parse_ap_probe(raw, mac_lookup) {
 		hostname: null,
 		model: null,
 		uptime: null,
+		macs: [],
 		ifaces: {},
 		radios: []
 	};
 	if (!raw || !length(trim(raw)))
 		return null;
 	let got_any = false;
+	let seen_own = {};
 	for (let line in split(raw, '\n')) {
 		let p = split(line, '\t');
 		if (!length(p)) continue;
@@ -180,6 +183,12 @@ function parse_ap_probe(raw, mac_lookup) {
 		} else if (p[0] == 'UPTIME') {
 			let u = +(p[1] ?? '');
 			if (u >= 0) res.uptime = u;
+		} else if (p[0] == 'MAC' && p[1]) {
+			let om = lc(trim(p[1]));
+			if (match(om, /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/) && om != '00:00:00:00:00:00' && !seen_own[om]) {
+				seen_own[om] = true;
+				push(res.macs, om);
+			}
 		} else if (p[0] == 'IFACE' && p[1]) {
 			got_any = true;
 			let dev = trim(p[1]);
@@ -527,6 +536,47 @@ for (let m, l in dhcp_by_mac) {
 		};
 	}
 }
+for (let m, h in hints_by_mac) {
+	if (!mac_lookup[m]) {
+		let r = dev_rates[m] ?? {};
+		mac_lookup[m] = {
+			mac: m,
+			name: custom_devices[m]?.name ?? h?.name ?? static_by_mac[m]?.name ?? m,
+			ip: (type(h?.ipaddrs) == 'array' && length(h.ipaddrs)) ? h.ipaddrs[0] : (static_by_mac[m]?.ip ?? null),
+			rx: r.rx ?? null,
+			tx: r.tx ?? null,
+			blocked: !!blocked_macs[m],
+			relayed: false
+		};
+	}
+}
+for (let m, s in static_by_mac) {
+	if (!mac_lookup[m]) {
+		let r = dev_rates[m] ?? {};
+		mac_lookup[m] = {
+			mac: m,
+			name: custom_devices[m]?.name ?? s.name ?? m,
+			ip: s.ip ?? null,
+			rx: r.rx ?? null,
+			tx: r.tx ?? null,
+			blocked: !!blocked_macs[m],
+			relayed: false
+		};
+	}
+}
+for (let m, c in custom_devices) {
+	if (!mac_lookup[m] && c?.name) {
+		mac_lookup[m] = {
+			mac: m,
+			name: c.name,
+			ip: null,
+			rx: null,
+			tx: null,
+			blocked: !!blocked_macs[m],
+			relayed: false
+		};
+	}
+}
 
 // Query configured APs in parallel via SSH
 let configured_aps = load_configured_aps();
@@ -536,6 +586,7 @@ for (let ap in configured_aps)
 
 let ap_results = [];
 let ap_wireless_macs = {};
+let ap_own_macs = {};
 let ssh = find_ssh_bin();
 let key = find_ssh_key();
 let key_arg = key ? (' -i ' + key) : '';
@@ -550,15 +601,34 @@ if (length(configured_aps) && ssh) {
 	}
 	system(join(' ', jobs) + ' wait');
 
+	// First pass: parse each AP and collect every paired AP's own MAC addresses
+	let parsed_list = [];
 	for (let idx, ap in configured_aps) {
 		let raw = fs.readfile(tmpdir + '/' + idx);
 		let parsed = parse_ap_probe(raw, mac_lookup);
+		push(parsed_list, parsed);
+		if (parsed) {
+			for (let om in (parsed.macs ?? []))
+				ap_own_macs[om] = { name: ap.name || parsed.hostname || ap.ip, ip: ap.ip };
+		}
+	}
+
+	// Second pass: relabel peer AP uplinks (e.g. relayd bridge MACs) cleanly and collect wireless client MACs
+	for (let idx, ap in configured_aps) {
+		let parsed = parsed_list[idx];
 		if (parsed) {
 			let total_sta = 0;
 			for (let r in parsed.radios) {
 				for (let s in r.ssids) {
 					for (let c in s.clients) {
-						ap_wireless_macs[c.mac] = true;
+						let peer = ap_own_macs[c.mac];
+						if (peer && peer.ip != ap.ip) {
+							c.name = peer.name + ' (Uplink)';
+							c.ip = peer.ip;
+							c.is_uplink = true;
+						} else {
+							ap_wireless_macs[c.mac] = true;
+						}
 						total_sta++;
 					}
 				}
@@ -657,10 +727,10 @@ if (type(gw_radios_raw) == 'object' || type(gw_radios_raw) == 'array') {
 	}
 }
 
-// Remaining wired/LAN clients on gateway (excluding paired APs and wireless clients already under an AP)
+// Remaining wired/LAN clients on gateway (excluding paired APs, their own MACs, and wireless clients already under an AP)
 let wired_clients = [];
 for (let mac, c in all_online) {
-	if (ap_wireless_macs[mac] || gw_wifi_macs[mac] || ap_ips[c.ip])
+	if (ap_wireless_macs[mac] || gw_wifi_macs[mac] || ap_ips[c.ip] || ap_own_macs[mac])
 		continue;
 	push(wired_clients, c);
 }
