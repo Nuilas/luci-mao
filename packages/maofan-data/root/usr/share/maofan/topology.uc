@@ -137,7 +137,7 @@ const REMOTE_PROBE_SH =
 	'pidof relayd >/dev/null 2>&1 && printf "RELAYD\\t1\\n" || printf "RELAYD\\t0\\n";' +
 	'for a in /sys/class/net/*/address; do [ -r "$a" ] && printf "MAC\\t%s\\n" "$(cat "$a" 2>/dev/null)"; done;' +
 	'for d in /sys/class/net/br-lan/brif/*; do [ -r "$d/port_no" ] && printf "BPORT\\t%d\\t%s\\n" "$(cat "$d/port_no" 2>/dev/null)" "$(basename "$d")"; done;' +
-	'brctl showmacs br-lan 2>/dev/null | awk "$3==\\"no\\" { printf \\"BMAC\\t%d\\t%s\\n\\", $1, tolower($2) }";' +
+	'brctl showmacs br-lan 2>/dev/null | awk "\\$3==\\"no\\" { printf \\"BMAC\\t%d\\t%s\\n\\", \\$1, tolower(\\$2) }";' +
 	'for d in $(iwinfo 2>/dev/null | awk "/ESSID:/{print \\$1}"); do ' +
 	'info=$(iwinfo "$d" info 2>/dev/null);' +
 	'ssid=$(printf "%s\\n" "$info" | sed -n "s/.*ESSID: \\"\\(.*\\)\\"/\\1/p" | head -n1);' +
