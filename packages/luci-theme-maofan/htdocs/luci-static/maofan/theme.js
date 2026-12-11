@@ -48,9 +48,9 @@
 		}
 		var sysIsDark = getSysDark();
 		if (curMode === 'auto') {
-			modeWrap.title = (isDark ? '深色模式' : '浅色模式') + '（跟随系统）';
+			modeWrap.title = (isDark ? 'Koyu mod' : 'Açık mod') + ' (Sistemi izle)';
 		} else {
-			modeWrap.title = (isDark ? '深色模式' : '浅色模式') + '（手动，点' + (sysIsDark ? '深色' : '浅色') + '恢复跟随系统）';
+			modeWrap.title = (isDark ? 'Koyu mod' : 'Açık mod') + ' (Manuel — sistemi izlemek için ' + (sysIsDark ? 'Koyu' : 'Açık') + ' düğmesine basın)';
 		}
 	}
 
@@ -82,7 +82,7 @@
 			root.removeAttribute('data-sidebar');
 		if (collapseBtn) {
 			collapseBtn.setAttribute('aria-expanded', String(!collapsed));
-			collapseBtn.title = collapsed ? '展开侧边栏' : '折叠侧边栏';
+			collapseBtn.title = collapsed ? 'Kenar çubuğunu genişlet' : 'Kenar çubuğunu daralt';
 			collapseBtn.setAttribute('aria-label', collapseBtn.title);
 		}
 	}
@@ -179,13 +179,18 @@
 	function identify(a) {
 		var href = a.getAttribute('href') || '';
 		var label = a.textContent.trim();
-		if (label === '退出' || /logout/.test(href))
+		if (label === 'Çıkış' || label === '退出' || /logout/.test(href))
 			return 'logout';
 		if (/maofan|dashboard/.test(href))
 			return 'home';
 		return ['status', 'system', 'services', 'network', 'nas', 'vpn', 'store'].find(function(k) {
 			return href.indexOf('/' + k) !== -1;
 		}) || ({
+			Durum: 'status',
+			Sistem: 'system',
+			Hizmetler: 'services',
+			Servisler: 'services',
+			'Ağ': 'network',
 			状态: 'status',
 			系统: 'system',
 			服务: 'services',
@@ -198,6 +203,14 @@
 
 	function identifyLabel(a, label) {
 		return ({
+			'Genel Bakış': 'home',
+			'Ana Sayfa': 'home',
+			Durum: 'status',
+			Sistem: 'system',
+			Hizmetler: 'services',
+			Servisler: 'services',
+			'Ağ': 'network',
+			'Çıkış': 'logout',
 			总览: 'home',
 			主页: 'home',
 			状态: 'status',

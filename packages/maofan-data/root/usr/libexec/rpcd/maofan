@@ -15,6 +15,6 @@ case "$1" in
     if mkdir /tmp/maofan-nat.lock 2>/dev/null; then
       ( trap 'rmdir /tmp/maofan-nat.lock 2>/dev/null' EXIT; /usr/libexec/maofan-run nat > /tmp/maofan-nat.log 2>&1 ) </dev/null >/dev/null 2>&1 &
       echo '{"started":true}'
-    else echo '{"started":false,"reason":"检测正在进行"}'; fi ;;
+    else echo '{"started":false,"reason":"Test zaten sürüyor"}'; fi ;;
   esac ;;
 esac

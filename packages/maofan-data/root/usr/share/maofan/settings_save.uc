@@ -17,11 +17,11 @@ let req = null;
 try {
 	req = length(trim(raw)) ? json(raw) : {};
 } catch (e) {
-	reply({ ok: false, error: '请求格式无效' });
+	reply({ ok: false, error: 'Geçersiz istek biçimi' });
 }
 
 if (type(req) != 'object')
-	reply({ ok: false, error: '请求参数无效' });
+	reply({ ok: false, error: 'Geçersiz istek parametreleri' });
 
 // Validate wan setting: 'auto' or comma/space-separated interface names
 let raw_wan = trim('' + (req.wan ?? 'auto'));
@@ -34,14 +34,14 @@ if (length(raw_wan) && lc(raw_wan) != 'auto') {
 		if (!length(p))
 			continue;
 		if (!match(p, /^[A-Za-z0-9_]{1,32}$/))
-			reply({ ok: false, error: '接口名称不合法：' + p });
+			reply({ ok: false, error: 'Geçersiz arabirim adı: ' + p });
 		if (!seen[p]) {
 			seen[p] = true;
 			push(clean, p);
 		}
 	}
 	if (length(clean) > 8)
-		reply({ ok: false, error: '监控接口数量不能超过 8 个' });
+		reply({ ok: false, error: 'En fazla 8 arabirim izlenebilir' });
 	if (length(clean))
 		wan_val = join(',', clean);
 }
@@ -62,17 +62,17 @@ raw_brand = replace(raw_brand, /[\r\n\t<>]/g, '');
 if (length(raw_brand) > 48)
 	raw_brand = substr(raw_brand, 0, 48);
 
-// Validate wallpaper_mode
-let wp_mode = lc(trim('' + (req.wallpaper_mode ?? 'bing')));
-if (!(wp_mode in ['bing', 'local', 'gradient', 'custom']))
-	wp_mode = 'bing';
+// Validate wallpaper_mode (bing disabled in hardened build)
+let wp_mode = lc(trim('' + (req.wallpaper_mode ?? 'gradient')));
+if (!(wp_mode in ['local', 'gradient', 'custom']))
+	wp_mode = 'gradient';
 
 // Validate update_check
 let upd_val = (req.update_check === false || req.update_check === 0 || req.update_check === '0') ? '0' : '1';
 
 let cfg = cursor();
 let prev_wan = trim('' + (cfg.get('maofan', 'main', 'wan') ?? 'auto'));
-let prev_wp = lc(trim('' + (cfg.get('maofan', 'main', 'wallpaper_mode') ?? 'bing')));
+let prev_wp = lc(trim('' + (cfg.get('maofan', 'main', 'wallpaper_mode') ?? 'gradient')));
 
 if (!cfg.get('maofan', 'main'))
 	cfg.set('maofan', 'main', 'main');
@@ -85,7 +85,7 @@ cfg.set('maofan', 'main', 'wallpaper_mode', wp_mode);
 cfg.set('maofan', 'main', 'update_check', upd_val);
 
 if (!cfg.commit('maofan'))
-	reply({ ok: false, error: '保存配置失败，请检查只读文件系统或权限' });
+	reply({ ok: false, error: 'Ayarlar kaydedilemedi, salt okunur dosya sistemini veya izinleri kontrol edin' });
 
 // If uplink interface changed, reset cached NAT/history and restart collector asynchronously
 let need_restart = (prev_wan != wan_val || prev_wp != wp_mode);

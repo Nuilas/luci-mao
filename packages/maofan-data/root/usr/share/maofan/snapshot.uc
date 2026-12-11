@@ -214,7 +214,7 @@ for (let line in split(command('ip neigh show 2>/dev/null'), '\n')) {
 // Load custom device names, icons & access overrides from /etc/config/maofan
 let custom_devices = {};
 function format_custom_access(val) {
-	if (val == 'wired') return '有线';
+	if (val == 'wired') return 'Kablolu';
 	if (val == 'wifi') return 'Wi-Fi';
 	if (val == '2.4g') return 'Wi-Fi · 2.4 GHz';
 	if (val == '5g') return 'Wi-Fi · 5 GHz';
@@ -261,7 +261,7 @@ function format_wifi_encryption(enc) {
 	if (type(enc) != 'object')
 		return null;
 	if (!enc.enabled)
-		return '无加密';
+		return 'Şifresiz';
 	let wpa = type(enc.wpa) == 'array' ? enc.wpa : [];
 	let auth = type(enc.authentication) == 'array' ? enc.authentication : [];
 	let has1 = false, has2 = false, has3 = false;
@@ -305,7 +305,7 @@ function format_wifi_encryption(enc) {
 		if (index(d, 'wep') >= 0)
 			return 'WEP';
 	}
-	return '已加密';
+	return 'Şifreli';
 }
 
 let wifi_query_mode = lc(trim('' + (cfg.get('maofan', 'main', 'wifi_query') ?? 'auto')));
@@ -411,21 +411,21 @@ function collect_features() {
 
 	let offload;
 	if (ta_has_fp && (ta_fp == 'none' || ta_fp == '0' || ta_fp == 'off'))
-		offload = { enabled: false, mode: 'off', label: '未开启加速' };
+		offload = { enabled: false, mode: 'off', label: 'Hızlandırma Kapalı' };
 	else if (fw_hw || ta_fp == 'hw' || ta_fp == 'hnat' || ta_fp == 'flow_offloading_hw')
-		offload = { enabled: true, mode: 'hw', label: '硬件加速' };
+		offload = { enabled: true, mode: 'hw', label: 'Donanım Hızlandırma' };
 	else if (index(ta_fp, 'shortcut_fe') >= 0 || ta_fp == 'sfe')
-		offload = { enabled: true, mode: 'sfe', label: 'SFE 加速' };
+		offload = { enabled: true, mode: 'sfe', label: 'SFE Hızlandırma' };
 	else if (fw_sw || ta_fp == 'flow_offloading' || ta_fp == 'sw')
-		offload = { enabled: true, mode: 'sw', label: '软件流量卸载' };
+		offload = { enabled: true, mode: 'sw', label: 'Yazılım Akış Aktarımı' };
 	else
-		offload = { enabled: false, mode: 'off', label: '未开启加速' };
+		offload = { enabled: false, mode: 'off', label: 'Hızlandırma Kapalı' };
 
 	let cca = lc(trim(fs.readfile('/proc/sys/net/ipv4/tcp_congestion_control') ?? ''));
 	let congestion = {
 		enabled: cca == 'bbr' || cca == 'bbr2' || cca == 'bbr3',
 		algo: cca || null,
-		label: cca ? (uc(cca) + (index(cca, 'bbr') == 0 ? ' 拥塞控制' : ' 算法')) : null
+		label: cca ? (uc(cca) + (index(cca, 'bbr') == 0 ? ' Tıkanıklık Kontrolü' : ' Algoritması')) : null
 	};
 
 	// When TurboACC explicitly configures fullcone, follow it instead of stale firewall.@defaults[0].fullcone
@@ -536,7 +536,7 @@ for (let mac, client in online_map) {
 		state: client.state,
 		online: true,
 		last_seen: now,
-		access: format_custom_access(cust?.access) ?? (w ? ('Wi-Fi · ' + w.band) : '有线／待识别'),
+		access: format_custom_access(cust?.access) ?? (w ? ('Wi-Fi · ' + w.band) : 'Kablolu / Tanımlanmadı'),
 		signal: w?.signal ?? null,
 		wireless: w,
 		dhcp_expires: lease?.expires ?? null,
@@ -841,7 +841,7 @@ function collect_usb_ports() {
 			let port_num = +(split(parts[1], '.')[0]);
 			let prod = read_str(p + '/product');
 			let mfg = read_str(p + '/manufacturer');
-			let label = prod ? (mfg && index(lc(prod), lc(mfg)) < 0 ? (mfg + ' ' + prod) : prod) : (mfg ?? ('USB 设备 ' + name));
+			let label = prod ? (mfg && index(lc(prod), lc(mfg)) < 0 ? (mfg + ' ' + prod) : prod) : (mfg ?? ('USB Aygıtı ' + name));
 			push(attached, {
 				name,
 				bus,
@@ -899,13 +899,13 @@ function collect_usb_ports() {
 let usb_ports = collect_usb_ports();
 
 // Detect nlbwmon accounting cycle label
-let nlbw_period = '本期';
+let nlbw_period = 'Bu Dönem';
 cfg.foreach('nlbwmon', 'nlbwmon', (s) => {
 	let iv = trim('' + (s.database_interval ?? ''));
 	if (iv == '1' || match(iv, /^(\d+-\d+-\d+\/1m|\d+)$/))
-		nlbw_period = '本月';
+		nlbw_period = 'Bu Ay';
 	else if (iv == '1d')
-		nlbw_period = '今日';
+		nlbw_period = 'Bugün';
 });
 
 // Read 7-day daily ledger from RAM (fallback to flash)
@@ -1051,7 +1051,7 @@ for (let mac in keys(offline_candidates)) {
 		online: false,
 		last_seen: last_seen,
 		custom_access: cust?.access ?? null,
-		access: format_custom_access(cust?.access) ?? known.access ?? '历史记录',
+		access: format_custom_access(cust?.access) ?? known.access ?? 'Geçmiş Kayıt',
 		signal: null,
 		wireless: null,
 		dhcp_expires: lease?.expires ?? null,
@@ -1069,7 +1069,7 @@ sort(offline_list, (a, b) => {
 	return tb - ta;
 });
 
-let stun_host = cfg.get('maofan', 'main', 'stun_host') ?? 'stun6.gou.fan';
+let stun_host = cfg.get('maofan', 'main', 'stun_host') ?? 'stun.stunprotocol.org';
 let raw_nat = parse(fs.readfile('/tmp/maofan-nat.json'));
 function match_wan_nat(raw_n, w, shost) {
 	if (!raw_n || type(raw_n) != 'object' || !w)
@@ -1118,7 +1118,7 @@ if (!accounting_available && (
 )) {
 	accounting_available = true;
 	accounting_source = 'conntrack';
-	nlbw_period = '近 7 天';
+	nlbw_period = 'Son 7 Gün';
 	for (let mac, series in daily_by_mac) {
 		let rx7 = 0, tx7 = 0;
 		for (let pt in series) {
@@ -1273,14 +1273,14 @@ let response = {
 	nat_running: fs.access('/tmp/maofan-nat.lock'),
 	update: {
 		enabled: (cfg.get('maofan', 'main', 'update_check') ?? '1') != '0',
-		url: trim(cfg.get('maofan', 'main', 'update_url') ?? '') || 'https://mao.fan/openwrt/theme/latest.json'
+		url: trim(cfg.get('maofan', 'main', 'update_url') ?? '') || 'https://api.github.com/repos/Nuilas/luci-mao/releases/latest'
 	},
 	settings: {
 		wan: trim('' + (cfg.get('maofan', 'main', 'wan') ?? 'auto')) || 'auto',
 		nav_layout: lc(trim('' + (cfg.get('maofan', 'main', 'nav_layout') ?? 'side'))) == 'top' ? 'top' : 'side',
 		temp_layout: lc(trim('' + (cfg.get('maofan', 'main', 'temp_layout') ?? 'grid'))) == 'stack' ? 'stack' : 'grid',
 		brand_title: trim('' + (cfg.get('maofan', 'main', 'brand_title') ?? '')),
-		wallpaper_mode: lc(trim('' + (cfg.get('maofan', 'main', 'wallpaper_mode') ?? 'bing'))) || 'bing',
+		wallpaper_mode: lc(trim('' + (cfg.get('maofan', 'main', 'wallpaper_mode') ?? 'gradient'))) || 'gradient',
 		update_check: (cfg.get('maofan', 'main', 'update_check') ?? '1') != '0',
 		interfaces: map(
 			filter(wan_info.dump_list ?? [], item => item?.interface && item.interface != 'loopback'),

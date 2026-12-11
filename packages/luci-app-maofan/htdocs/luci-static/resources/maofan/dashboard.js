@@ -105,8 +105,8 @@ function formatUptime(v) {
 	var h = Math.floor((v % 86400) / 3600);
 	var m = Math.floor((v % 3600) / 60);
 	if (d > 0)
-		return d + ' 天 ' + h + ' 小时';
-	return h + ' 小时 ' + m + ' 分钟';
+		return d + ' gün ' + h + ' sa';
+	return h + ' sa ' + m + ' dk';
 }
 
 function formatClock(unixSec, withSeconds) {
@@ -121,21 +121,21 @@ function formatClock(unixSec, withSeconds) {
 
 function formatLastSeen(ts, nowSec) {
 	if (!ts || !Number.isFinite(ts))
-		return '近期曾在线';
+		return 'Yakın zamanda çevrimiçiydi';
 	var diff = Math.max(0, (nowSec || Math.floor(Date.now() / 1000)) - ts);
 	var d = new Date(ts * 1000);
 	var hh = String(d.getHours()).padStart(2, '0');
 	var mm = String(d.getMinutes()).padStart(2, '0');
 	if (diff < 120)
-		return '刚刚离线';
+		return 'Az önce çevrimdışı oldu';
 	if (diff < 3600)
-		return Math.floor(diff / 60) + ' 分钟前 · ' + hh + ':' + mm;
+		return Math.floor(diff / 60) + ' dk önce · ' + hh + ':' + mm;
 	if (diff < 86400)
-		return Math.floor(diff / 3600) + ' 小时前 · ' + hh + ':' + mm;
+		return Math.floor(diff / 3600) + ' sa önce · ' + hh + ':' + mm;
 	var days = Math.floor(diff / 86400);
 	if (days === 1)
-		return '昨天 ' + hh + ':' + mm;
-	return days + ' 天前 · ' + (d.getMonth() + 1) + '-' + d.getDate();
+		return 'Dün ' + hh + ':' + mm;
+	return days + ' gün önce · ' + d.getDate() + '.' + (d.getMonth() + 1);
 }
 
 function guessDeviceIcon(name) {
@@ -174,21 +174,20 @@ function guessDeviceIcon(name) {
 function formatCores(n) {
 	if (!n)
 		return '';
-	var zh = { 1: '单核', 2: '双核', 4: '四核', 6: '六核', 8: '八核', 12: '十二核', 16: '十六核' };
-	return zh[n] || (n + ' 核');
+	return n + ' Çekirdek';
 }
 
 function formatWanProto(proto) {
 	var p = String(proto || '').toLowerCase();
 	if (p === 'pppoe')
-		return 'PPPoE 拨号';
+		return 'PPPoE';
 	if (p === 'dhcp')
-		return 'DHCP 动态';
+		return 'DHCP Dinamik';
 	if (p === 'static')
-		return '静态 IP';
+		return 'Statik IP';
 	if (p === 'dhcpv6')
 		return 'DHCPv6';
-	return p ? p.toUpperCase() : '未知协议';
+	return p ? p.toUpperCase() : 'Bilinmeyen Protokol';
 }
 
 function formatHtmode(mode) {
@@ -196,7 +195,7 @@ function formatHtmode(mode) {
 	if (!s)
 		return '';
 	if (s === 'NOHT')
-		return '基础模式 · 20 MHz';
+		return 'Temel Mod · 20 MHz';
 	var m = s.match(/^(EHT|HE|VHT|HT)(\d+)/);
 	if (m) {
 		var genMap = { EHT: 'Wi-Fi 7', HE: 'Wi-Fi 6', VHT: 'Wi-Fi 5', HT: 'Wi-Fi 4' };
@@ -207,9 +206,9 @@ function formatHtmode(mode) {
 
 function formatPortSpeed(speed, up) {
 	if (!up)
-		return '未连接';
+		return 'Bağlı Değil';
 	if (speed == null || speed <= 0)
-		return '已连接';
+		return 'Bağlı';
 	if (speed >= 10000)
 		return (speed / 1000).toFixed(0) + 'G';
 	if (speed >= 1000)
@@ -284,13 +283,13 @@ function createSparkline(values, colorVar) {
 }
 
 function buildDetailText(client) {
-	var parts = ['MAC ' + client.mac, '状态 ' + client.state];
+	var parts = ['MAC ' + client.mac, 'Durum ' + client.state];
 	if (client.ipv6 && client.ipv6 !== client.ip)
 		parts.push('IPv6 ' + client.ipv6);
 	if (client.signal != null)
-		parts.push('无线信号 ' + client.signal + ' dBm');
-	parts.push('速率按 30 秒周期估算，受硬件加速影响');
-	return parts.join('　·　');
+		parts.push('Kablosuz Sinyal ' + client.signal + ' dBm');
+	parts.push('Hızlar 30 sn aralıkla tahmin edilir, donanım aktarımından etkilenebilir');
+	return parts.join(' · ');
 }
 
 function createTrafficChart(container) {
@@ -384,8 +383,8 @@ function createTrafficChart(container) {
 
 		tooltip.replaceChildren(
 			el('div', 'mf-tip-time', formatClock(best.time, true)),
-			add(el('div', 'mf-tip-row'), [el('i', 'mf-tip-dot down'), el('span', '', '下载'), el('strong', '', core.rate(best.rx))]),
-			add(el('div', 'mf-tip-row'), [el('i', 'mf-tip-dot up'), el('span', '', '上传'), el('strong', '', core.rate(best.tx))])
+			add(el('div', 'mf-tip-row'), [el('i', 'mf-tip-dot down'), el('span', '', 'İndirme'), el('strong', '', core.rate(best.rx))]),
+			add(el('div', 'mf-tip-row'), [el('i', 'mf-tip-dot up'), el('span', '', 'Yükleme'), el('strong', '', core.rate(best.tx))])
 		);
 		tooltip.style.display = '';
 		var leftPct = (px / 720) * 100;
@@ -445,7 +444,7 @@ function createTrafficChart(container) {
 				var hhNext = String((h + 1) % 24).padStart(2, '0');
 				rows.push([pair[0] || 0, pair[1] || 0]);
 				labels.push(h % 3 === 0 || h === 23 ? (hh + ':00') : '');
-				tipTitles.push('今日 ' + hh + ':00 - ' + hhNext + ':00');
+				tipTitles.push('Bugün ' + hh + ':00 - ' + hhNext + ':00');
 			}
 		} else {
 			var dates = (stats && Array.isArray(stats.dates)) ? stats.dates : [];
@@ -455,8 +454,8 @@ function createTrafficChart(container) {
 				var dp = daily[d] || [0, 0];
 				var ds = dates[d] || '';
 				rows.push([dp[0] || 0, dp[1] || 0]);
-				labels.push(d === 6 ? '今日' : (ds.length >= 10 ? ds.slice(5) : ds));
-				tipTitles.push(d === 6 && ds ? ('今日 · ' + ds.slice(5)) : (ds || ('第 ' + (d + 1) + ' 天')));
+				labels.push(d === 6 ? 'Bugün' : (ds.length >= 10 ? ds.slice(5) : ds));
+				tipTitles.push(d === 6 && ds ? ('Bugün · ' + ds.slice(5)) : (ds || ((d + 1) + '. Gün')));
 			}
 		}
 
@@ -467,7 +466,7 @@ function createTrafficChart(container) {
 		state.barSig = sig;
 		hideHover();
 
-		svg.setAttribute('aria-label', mode === 'today' ? '今日全家庭每小时上下行流量' : '最近 7 天全家庭每日上下行流量');
+		svg.setAttribute('aria-label', mode === 'today' ? 'Bugün saatlik toplam indirme/yükleme trafiği' : 'Son 7 gün günlük toplam indirme/yükleme trafiği');
 		gridLayer.replaceChildren();
 		areaLayer.replaceChildren();
 		lineLayer.replaceChildren();
@@ -513,9 +512,9 @@ function createTrafficChart(container) {
 			hoverBg.style.display = '';
 			tooltip.replaceChildren(
 				el('div', 'mf-tip-time', tipTitles[idx]),
-				add(el('div', 'mf-tip-row'), [el('i', 'mf-tip-dot down'), el('span', '', '下载'), el('strong', '', core.bytes(rx))]),
-				add(el('div', 'mf-tip-row'), [el('i', 'mf-tip-dot up'), el('span', '', '上传'), el('strong', '', core.bytes(tx))]),
-				add(el('div', 'mf-tip-row mf-tip-total'), [el('span', '', '全家合计'), el('strong', '', core.bytes(rx + tx))])
+				add(el('div', 'mf-tip-row'), [el('i', 'mf-tip-dot down'), el('span', '', 'İndirme'), el('strong', '', core.bytes(rx))]),
+				add(el('div', 'mf-tip-row'), [el('i', 'mf-tip-dot up'), el('span', '', 'Yükleme'), el('strong', '', core.bytes(tx))]),
+				add(el('div', 'mf-tip-row mf-tip-total'), [el('span', '', 'Toplam'), el('strong', '', core.bytes(rx + tx))])
 			);
 			tooltip.style.display = '';
 			var leftPct = (cx / 720) * 100;
@@ -578,7 +577,7 @@ function createTrafficChart(container) {
 
 		if (peak <= 0) {
 			var emptyNote = svgNode('text', { x: 380, y: 102, 'font-size': 12, 'text-anchor': 'middle', fill: 'var(--mf-muted)' });
-			emptyNote.textContent = mode === 'today' ? '今日按小时统计已启动，随家庭流量自动累积' : '近 7 天统计已启动，随家庭流量自动累积';
+			emptyNote.textContent = mode === 'today' ? 'Bugünkü saatlik sayım başlatıldı, trafikle birikir' : '7 günlük sayım başlatıldı, trafikle birikir';
 			axisLayer.appendChild(emptyNote);
 		}
 
@@ -594,7 +593,7 @@ function createTrafficChart(container) {
 		svg.onmouseleave = null;
 		state.samples = samples;
 		state.seconds = seconds;
-		svg.setAttribute('aria-label', '最近 ' + (seconds / 60) + ' 分钟上下行流量曲线');
+		svg.setAttribute('aria-label', 'Son ' + (seconds / 60) + ' dakika indirme/yükleme grafiği');
 
 		gridLayer.replaceChildren();
 		areaLayer.replaceChildren();
@@ -604,7 +603,7 @@ function createTrafficChart(container) {
 		var valid = samples.filter(function(s) { return s.rx != null; });
 		if (!valid.length) {
 			var emptyText = svgNode('text', { x: 360, y: 108, 'font-size': 13, 'text-anchor': 'middle', fill: 'var(--mf-muted)' });
-			emptyText.textContent = '正在采集真实流量…';
+			emptyText.textContent = 'Canlı trafik toplanıyor…';
 			axisLayer.appendChild(emptyText);
 			hideHover();
 			return;
@@ -839,13 +838,12 @@ function mount(root, api) {
 		}
 		var date = String(raw.date || (raw.published_at ? String(raw.published_at).slice(0, 10) : '') || '').trim();
 		var releaseUrl = String(raw.release_url || raw.html_url || '').trim();
-		var installCmd = String(raw.install_cmd || '').trim();
 		return {
 			version: ver,
 			date: date,
 			notes: notes,
-			release_url: /^https?:\/\//i.test(releaseUrl) ? releaseUrl : '',
-			install_cmd: installCmd
+			release_url: /^https:\/\/github\.com\/Nuilas\/luci-mao(\/|$)/i.test(releaseUrl) ? releaseUrl : '',
+			install_cmd: ''
 		};
 	}
 
@@ -913,12 +911,12 @@ function mount(root, api) {
 		var modal = el('div', 'mf-modal mf-update-modal');
 		modal.setAttribute('role', 'dialog');
 		modal.setAttribute('aria-modal', 'true');
-		modal.setAttribute('aria-label', '发现新版本');
+		modal.setAttribute('aria-label', 'Yeni Sürüm Bulundu');
 
-		var titleEl = el('h3', '', '发现新版本');
+		var titleEl = el('h3', '', 'Yeni Sürüm Bulundu');
 		var closeBtn = el('button', 'mf-icon-btn');
 		closeBtn.type = 'button';
-		closeBtn.setAttribute('aria-label', '关闭');
+		closeBtn.setAttribute('aria-label', 'Kapat');
 		closeBtn.appendChild(icon('close', 'mf-ico'));
 		var head = add(el('div', 'mf-modal-head'), [
 			add(el('div', 'mf-modal-title-wrap'), [titleEl]),
@@ -929,15 +927,7 @@ function mount(root, api) {
 		var dateEl = el('span', 'mf-note', '');
 		var notesList = el('ul', 'mf-upd-notes');
 
-		// Web online upgrade controls & live progress panel
-		var mirrorCheck = document.createElement('input');
-		mirrorCheck.type = 'checkbox';
-		mirrorCheck.className = 'mf-set-checkbox';
-		mirrorCheck.checked = true;
-		var mirrorRow = add(el('label', 'mf-set-check-row mf-upg-mirror'), [
-			mirrorCheck,
-			el('span', '', '使用国内加速镜像（ghfast.top，失败自动切换直连）')
-		]);
+		var directNote = el('p', 'mf-set-hint', 'Paketler doğrudan GitHub Releases üzerinden indirilir ve SHA-256 ile doğrulanır.');
 
 		var upgStageEl = el('span', 'mf-upg-stage', '');
 		var upgPctEl = el('strong', 'mf-upg-pct', '0%');
@@ -950,10 +940,10 @@ function mount(root, api) {
 		]);
 		upgBox.style.display = 'none';
 
-		var cmdLabel = el('div', 'mf-upg-cmd-label', '或通过 SSH 手动升级：');
+		var cmdLabel = el('div', 'mf-upg-cmd-label', 'Veya SSH ile manuel güncelleyin:');
 		var cmdBox = el('div', 'mf-upd-cmd-box');
 		var cmdCode = el('code', 'mf-upd-cmd-code', '');
-		var copyCmdBtn = el('button', 'mf-btn mf-btn-xs', '复制');
+		var copyCmdBtn = el('button', 'mf-btn mf-btn-xs', 'Kopyala');
 		copyCmdBtn.type = 'button';
 		add(cmdBox, [cmdCode, copyCmdBtn]);
 		var cmdWrap = add(el('div', 'mf-upg-cmd-wrap'), [cmdLabel, cmdBox]);
@@ -962,17 +952,17 @@ function mount(root, api) {
 		var body = add(el('div', 'mf-upd-body'), [
 			add(el('div', 'mf-upd-meta'), [verBadge, dateEl]),
 			notesList,
-			mirrorRow,
+			directNote,
 			upgBox,
 			cmdWrap
 		]);
 
-		var ignoreBtn = el('button', 'mf-btn mf-btn-sm', '忽略此版本');
+		var ignoreBtn = el('button', 'mf-btn mf-btn-sm', 'Bu Sürümü Yoksay');
 		ignoreBtn.type = 'button';
-		var goLink = el('a', 'mf-btn mf-btn-sm mf-upd-go', '发布页 ↗');
+		var goLink = el('a', 'mf-btn mf-btn-sm mf-upd-go', 'Sürüm Sayfası ↗');
 		goLink.target = '_blank';
 		goLink.rel = 'noreferrer';
-		var upgBtn = el('button', 'mf-btn mf-btn-sm mf-primary', '立即在线升级');
+		var upgBtn = el('button', 'mf-btn mf-btn-sm mf-primary', 'Şimdi Güncelle');
 		upgBtn.type = 'button';
 		var foot = add(el('div', 'mf-upd-foot mf-upg-foot'), [
 			add(el('div', 'mf-upg-foot-left'), [ignoreBtn, goLink]),
@@ -990,7 +980,6 @@ function mount(root, api) {
 
 		function setUpgradingUI(active) {
 			upgrading = !!active;
-			mirrorCheck.disabled = upgrading;
 			ignoreBtn.disabled = upgrading;
 			upgBtn.disabled = upgrading;
 		}
@@ -1000,7 +989,7 @@ function mount(root, api) {
 				return;
 			upgBox.style.display = '';
 			var pct = Math.max(0, Math.min(100, Number(st.percent) || 0));
-			setText(upgStageEl, st.message || (st.state === 'running' ? '正在执行在线升级…' : ''));
+			setText(upgStageEl, st.message || (st.state === 'running' ? 'Çevrimiçi güncelleme uygulanıyor…' : ''));
 			setText(upgPctEl, pct + '%');
 			upgFillEl.style.width = pct + '%';
 			if (st.log) {
@@ -1015,7 +1004,7 @@ function mount(root, api) {
 				setUpgradingUI(true);
 				upgBox.className = 'mf-upg-box is-running';
 				upgFillEl.className = 'mf-bar-fill mf-bar-down';
-				setText(upgBtn, '升级中…');
+				setText(upgBtn, 'Güncelleniyor…');
 				clearTimeout(pollTimer);
 				pollTimer = setTimeout(pollUpgradeStatus, 1000);
 			} else if (st.state === 'done') {
@@ -1025,7 +1014,7 @@ function mount(root, api) {
 				upgFillEl.className = 'mf-bar-fill mf-bar-ok';
 				upgFillEl.style.width = '100%';
 				setText(upgPctEl, '100%');
-				setText(upgBtn, '立即刷新页面');
+				setText(upgBtn, 'Sayfayı Yenile');
 				upgBtn.onclick = function() {
 					clearTimeout(reloadTimer);
 					window.location.reload();
@@ -1043,7 +1032,7 @@ function mount(root, api) {
 				setUpgradingUI(false);
 				upgBox.className = 'mf-upg-box is-err';
 				upgFillEl.className = 'mf-bar-fill mf-bar-danger';
-				setText(upgBtn, '重试在线升级');
+				setText(upgBtn, 'Tekrar Dene');
 				upgBtn.onclick = startOnlineUpgrade;
 			}
 		}
@@ -1076,24 +1065,24 @@ function mount(root, api) {
 			upgFillEl.className = 'mf-bar-fill mf-bar-down';
 			upgFillEl.style.width = '8%';
 			setText(upgPctEl, '8%');
-			setText(upgStageEl, '正在启动后台升级任务…');
+			setText(upgStageEl, 'Arka plan güncelleme görevi başlatılıyor…');
 			upgLogEl.textContent = '';
 			upgLogEl.style.display = 'none';
-			setText(upgBtn, '升级中…');
+			setText(upgBtn, 'Güncelleniyor…');
 			try {
 				var res = await api.upgradeStart({
-					use_mirror: !!mirrorCheck.checked,
+					use_mirror: false,
 					target: (currentInfo && currentInfo.version) ? currentInfo.version : ''
 				});
 				if (!res || res.ok === false)
-					throw Error((res && res.error) || '无法启动在线升级');
+					throw Error((res && res.error) || 'Güncelleme başlatılamadı');
 				clearTimeout(pollTimer);
 				pollTimer = setTimeout(pollUpgradeStatus, 700);
 			} catch (e) {
 				renderUpgradeState({
 					state: 'error',
 					percent: 0,
-					message: '启动失败：' + (e.message || e),
+					message: 'Başlatma hatası: ' + (e.message || e),
 					log: ''
 				});
 			}
@@ -1125,12 +1114,12 @@ function mount(root, api) {
 				return;
 			copyText(txt).then(function(ok) {
 				if (ok) {
-					setText(copyCmdBtn, '已复制 ✓');
+					setText(copyCmdBtn, 'Kopyalandı ✓');
 				} else {
 					selectElementText(cmdCode);
-					setText(copyCmdBtn, '请手动复制');
+					setText(copyCmdBtn, 'Elle kopyalayın');
 				}
-				setTimeout(function() { setText(copyCmdBtn, '复制'); }, 1800);
+				setTimeout(function() { setText(copyCmdBtn, 'Kopyala'); }, 1800);
 			});
 		};
 
@@ -1149,16 +1138,16 @@ function mount(root, api) {
 					return;
 				currentInfo = info;
 				var canOnline = !!(api.upgradeStart && api.upgradeStatus);
-				mirrorRow.style.display = canOnline ? '' : 'none';
+				directNote.style.display = canOnline ? '' : 'none';
 				upgBtn.style.display = canOnline ? '' : 'none';
 				if (!upgrading) {
 					upgBox.style.display = 'none';
-					setText(upgBtn, '立即在线升级');
+					setText(upgBtn, 'Şimdi Güncelle');
 					upgBtn.onclick = startOnlineUpgrade;
 				}
 				setText(verBadge, 'v' + VERSION + ' → v' + info.version);
-				setText(dateEl, info.date ? ('发布于 ' + info.date) : '');
-				var lis = (info.notes && info.notes.length ? info.notes : ['包含界面优化与问题修复，建议升级到最新版本。']).map(function(item) {
+				setText(dateEl, info.date ? ('Yayınlanma: ' + info.date) : '');
+				var lis = (info.notes && info.notes.length ? info.notes : ['Arayüz iyileştirmeleri ve hata düzeltmeleri içerir.']).map(function(item) {
 					return el('li', '', item);
 				});
 				notesList.replaceChildren.apply(notesList, lis);
@@ -1199,16 +1188,16 @@ function mount(root, api) {
 		var modal = el('div', 'mf-modal mf-update-modal mf-set-modal');
 		modal.setAttribute('role', 'dialog');
 		modal.setAttribute('aria-modal', 'true');
-		modal.setAttribute('aria-label', 'MaoFan 主题与仪表盘设置');
+		modal.setAttribute('aria-label', 'MaoFan Tema ve Pano Ayarları');
 
 		var closeBtn = el('button', 'mf-icon-btn');
 		closeBtn.type = 'button';
-		closeBtn.setAttribute('aria-label', '关闭');
+		closeBtn.setAttribute('aria-label', 'Kapat');
 		closeBtn.appendChild(icon('close', 'mf-ico'));
 		var head = add(el('div', 'mf-modal-head'), [
 			add(el('div', 'mf-modal-title-wrap'), [
 				icon('settings', 'mf-ico'),
-				el('h3', '', 'MaoFan 主题与仪表盘设置')
+				el('h3', '', 'MaoFan Tema ve Pano Ayarları')
 			]),
 			closeBtn
 		]);
@@ -1216,9 +1205,9 @@ function mount(root, api) {
 		var wanSelect = el('select', 'mf-set-input');
 		var wanCustomInput = el('input', 'mf-set-input mf-set-sub-input');
 		wanCustomInput.type = 'text';
-		wanCustomInput.placeholder = '例如：wan1,wan2 或 eth0 对应接口名';
+		wanCustomInput.placeholder = 'örn. wan1,wan2 veya eth0 arabirim adı';
 		wanCustomInput.style.display = 'none';
-		var wanHint = el('p', 'mf-set-hint', '自动识别单/多 WAN，旁路由自动回退到 LAN，也可手动指定接口。');
+		var wanHint = el('p', 'mf-set-hint', 'Tek/çoklu WAN otomatik algılanır, yan yönlendiricide LAN seçilir veya arabirim elle girilebilir.');
 
 		wanSelect.onchange = function() {
 			wanCustomInput.style.display = wanSelect.value === '__custom__' ? '' : 'none';
@@ -1226,8 +1215,8 @@ function mount(root, api) {
 
 		var navSelect = el('select', 'mf-set-input');
 		[
-			['side', '左侧边栏（默认，支持 68px 折叠图标栏）'],
-			['top', '顶部导航栏（桌面端横排菜单，正文全宽展示）']
+			['side', 'Sol Kenar Çubuğu (Varsayılan, 68px daraltılabilir)'],
+			['top', 'Üst Gezinme Çubuğu (Masaüstü yatay menü, tam genişlik)']
 		].forEach(function(opt) {
 			var o = document.createElement('option');
 			o.value = opt[0];
@@ -1237,8 +1226,8 @@ function mount(root, api) {
 
 		var tempSelect = el('select', 'mf-set-input');
 		[
-			['grid', '双列并排（默认，紧凑单行）'],
-			['stack', '纵向对齐（与 CPU / 内存 / 存储等宽对齐）']
+			['grid', 'Yan Yana İki Sütun (Varsayılan, kompakt)'],
+			['stack', 'Dikey Hizalı (CPU / Bellek / Depolama ile aynı genişlik)']
 		].forEach(function(opt) {
 			var o = document.createElement('option');
 			o.value = opt[0];
@@ -1249,13 +1238,12 @@ function mount(root, api) {
 		var brandInput = el('input', 'mf-set-input');
 		brandInput.type = 'text';
 		brandInput.maxLength = 48;
-		brandInput.placeholder = '留空自动读取系统固件名（如 OpenWrt / ImmortalWrt）';
+		brandInput.placeholder = 'Boş bırakılırsa sistem adını kullanır (örn. OpenWrt)';
 
 		var wpSelect = el('select', 'mf-set-input');
 		[
-			['bing', '必应每日 4K 风景（默认）'],
-			['local', '本地目录轮播（/www/luci-static/maofan/background/）'],
-			['gradient', '内置纯流体渐变（零网络请求）']
+			['gradient', 'Yerleşik Akışkan Gradyan (Varsayılan, sıfır ağ isteği)'],
+			['local', 'Yerel Dizin (/www/luci-static/maofan/background/)']
 		].forEach(function(opt) {
 			var o = document.createElement('option');
 			o.value = opt[0];
@@ -1268,7 +1256,7 @@ function mount(root, api) {
 		updCheck.className = 'mf-set-checkbox';
 		var updLabel = add(el('label', 'mf-set-check-row'), [
 			updCheck,
-			el('span', '', '开启静默版本更新提醒（每 24 小时检查一次）')
+			el('span', '', 'GitHub sürüm güncelleme kontrolü (24 saatte bir)')
 		]);
 
 		var msgEl = el('div', 'mf-set-msg', '');
@@ -1282,11 +1270,11 @@ function mount(root, api) {
 		}
 
 		var body = add(el('div', 'mf-upd-body mf-set-body'), [
-			makeField('监控上联接口', [wanSelect, wanCustomInput, wanHint]),
-			makeField('导航栏位置', [navSelect]),
-			makeField('温度显示方式', [tempSelect]),
-			makeField('自定义品牌标题', [brandInput]),
-			makeField('登录页壁纸模式', [wpSelect]),
+			makeField('İzlenen Dış Bağlantı Arabirimi', [wanSelect, wanCustomInput, wanHint]),
+			makeField('Gezinme Çubuğu Konumu', [navSelect]),
+			makeField('Sıcaklık Görünümü', [tempSelect]),
+			makeField('Özel Marka Başlığı', [brandInput]),
+			makeField('Giriş Sayfası Duvar Kağıdı', [wpSelect]),
 			updLabel,
 			msgEl
 		]);
@@ -1298,43 +1286,24 @@ function mount(root, api) {
 			d: 'M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z'
 		}));
 		var ghLink = el('a', 'mf-set-link mf-set-gh');
-		ghLink.href = 'https://github.com/huladabang/luci-theme-maofan';
+		ghLink.href = 'https://github.com/Nuilas/luci-mao';
 		ghLink.target = '_blank';
 		ghLink.rel = 'noreferrer';
-		ghLink.title = '查看 MaoFan 主题 GitHub 项目主页';
-		ghLink.setAttribute('aria-label', 'GitHub 项目主页');
+		ghLink.title = 'GitHub Proje Sayfası';
+		ghLink.setAttribute('aria-label', 'GitHub Proje Sayfası');
 		ghLink.appendChild(ghSvg);
 
-		var heartSvg = svgNode('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true', class: 'mf-heart-ico' });
-		heartSvg.appendChild(svgNode('path', {
-			fill: 'none',
-			stroke: 'currentColor',
-			'stroke-width': '1.5',
-			'stroke-linecap': 'round',
-			'stroke-linejoin': 'round',
-			d: 'M8 13.7S2 9.8 2 5.4A3.2 3.2 0 0 1 8 3.6a3.2 3.2 0 0 1 6 1.8c0 4.4-6 8.3-6 8.3z'
-		}));
-		var sponsorLink = el('a', 'mf-set-link mf-set-sponsor');
-		sponsorLink.href = 'https://mao.fan/fadian';
-		sponsorLink.target = '_blank';
-		sponsorLink.rel = 'noreferrer';
-		sponsorLink.title = '为爱发电 · 请作者喝杯咖啡';
-		sponsorLink.setAttribute('aria-label', '赞赏支持');
-		sponsorLink.appendChild(heartSvg);
-
-		var checkUpdBtn = el('button', 'mf-set-link-btn', '检查更新');
+		var checkUpdBtn = el('button', 'mf-set-link-btn', 'Güncellemeleri Denetle');
 		checkUpdBtn.type = 'button';
 		var footMeta = add(el('div', 'mf-set-foot-meta'), [
 			add(el('span', 'mf-set-ver-group'), [ghLink, verMeta]),
 			el('span', 'mf-set-sep', '·'),
-			checkUpdBtn,
-			el('span', 'mf-set-sep', '·'),
-			sponsorLink
+			checkUpdBtn
 		]);
 
-		var cancelBtn = el('button', 'mf-btn mf-btn-sm', '取消');
+		var cancelBtn = el('button', 'mf-btn mf-btn-sm', 'İptal');
 		cancelBtn.type = 'button';
-		var saveBtn = el('button', 'mf-btn mf-btn-sm mf-primary', '保存并应用');
+		var saveBtn = el('button', 'mf-btn mf-btn-sm mf-primary', 'Kaydet ve Uygula');
 		saveBtn.type = 'button';
 		var foot = add(el('div', 'mf-upd-foot mf-set-foot'), [
 			footMeta,
@@ -1345,13 +1314,13 @@ function mount(root, api) {
 			if (checkUpdBtn.disabled)
 				return;
 			checkUpdBtn.disabled = true;
-			setText(checkUpdBtn, '检查中…');
+			setText(checkUpdBtn, 'Denetleniyor…');
 			setMsg('', false);
 			try {
-				var updUrl = (latest && latest.update && latest.update.url) || 'https://mao.fan/openwrt/theme/latest.json';
+				var updUrl = (latest && latest.update && latest.update.url) || 'https://api.github.com/repos/Nuilas/luci-mao/releases/latest';
 				var info = await fetchUpdateInfo(updUrl);
 				if (!info)
-					throw Error('未能解析版本信息');
+					throw Error('Sürüm bilgisi ayrıştırılamadı');
 				if (core.compareVersion(info.version, VERSION) > 0) {
 					try { localStorage.removeItem('maofan-update-dismissed'); } catch (e) {}
 					applyUpdateInfo(info);
@@ -1359,13 +1328,13 @@ function mount(root, api) {
 					if (updateModal)
 						updateModal.open(info);
 				} else {
-					setMsg('当前已是最新版本 v' + VERSION, false);
+					setMsg('Güncel sürüm kullanılıyor: v' + VERSION, false);
 				}
 			} catch (e) {
-				setMsg('检查更新失败，请确认外网连接后重试', true);
+				setMsg('Güncelleme denetlenemedi, internet bağlantınızı kontrol edin', true);
 			} finally {
 				checkUpdBtn.disabled = false;
-				setText(checkUpdBtn, '检查更新');
+				setText(checkUpdBtn, 'Güncellemeleri Denetle');
 			}
 		};
 
@@ -1396,18 +1365,18 @@ function mount(root, api) {
 				o.textContent = label;
 				wanSelect.appendChild(o);
 			}
-			addOpt('auto', '自动识别（推荐：支持单/多 WAN 与旁路由）');
+			addOpt('auto', 'Otomatik Algıla (Önerilen: Tek/Çoklu WAN ve Yan Yönlendirici)');
 			(ifaces || []).forEach(function(it) {
 				if (!it || !it.name)
 					return;
 				var meta = [];
 				if (it.proto) meta.push(formatWanProto(it.proto));
-				meta.push(it.up ? '在线' : '未连接');
-				var suffix = it.name === 'lan' ? '（旁路由模式 · ' + meta.join(' / ') + '）' : ('（' + meta.join(' / ') + '）');
+				meta.push(it.up ? 'Çevrimiçi' : 'Bağlı Değil');
+				var suffix = it.name === 'lan' ? ('(Yan Yönlendirici · ' + meta.join(' / ') + ')') : ('(' + meta.join(' / ') + ')');
 				addOpt(it.name, it.name + ' ' + suffix);
 			});
-			addOpt('lan', 'lan（强制旁路由模式）');
-			addOpt('__custom__', '自定义多接口列表（如 wan1,wan2）…');
+			addOpt('lan', 'lan (Zorunlu Yan Yönlendirici Modu)');
+			addOpt('__custom__', 'Özel çoklu arabirim listesi (örn. wan1,wan2)…');
 
 			var val = String(curWan || 'auto').trim() || 'auto';
 			if (known[val] && val !== '__custom__') {
@@ -1448,7 +1417,7 @@ function mount(root, api) {
 				wanVal = 'auto';
 			saving = true;
 			saveBtn.disabled = true;
-			setText(saveBtn, '保存中…');
+			setText(saveBtn, 'Kaydediliyor…');
 			setMsg('', false);
 			try {
 				var res = await api.settingsSave({
@@ -1456,13 +1425,13 @@ function mount(root, api) {
 					nav_layout: navSelect.value === 'top' ? 'top' : 'side',
 					temp_layout: tempSelect.value === 'stack' ? 'stack' : 'grid',
 					brand_title: String(brandInput.value || '').trim(),
-					wallpaper_mode: wpSelect.value || 'bing',
+					wallpaper_mode: wpSelect.value || 'gradient',
 					update_check: !!updCheck.checked
 				});
 				if (!res || res.ok === false)
-					throw Error((res && res.error) || '保存失败');
+					throw Error((res && res.error) || 'Kaydedilemedi');
 				settingsEpoch++;
-				setMsg('已保存并生效' + (res.restarted ? '，正在重新采集上联数据…' : ''), false);
+				setMsg('Kaydedildi ve uygulandı' + (res.restarted ? ', veriler yeniden toplanıyor…' : ''), false);
 				if (res.settings) {
 					if (latest)
 						latest.settings = Object.assign({}, latest.settings || {}, res.settings);
@@ -1488,11 +1457,11 @@ function mount(root, api) {
 				schedule(300);
 				setTimeout(close, 700);
 			} catch (e) {
-				setMsg('保存失败：' + (e.message || e), true);
+				setMsg('Kaydetme hatası: ' + (e.message || e), true);
 			} finally {
 				saving = false;
 				saveBtn.disabled = false;
-				setText(saveBtn, '保存并应用');
+				setText(saveBtn, 'Kaydet ve Uygula');
 			}
 		};
 
@@ -1503,8 +1472,8 @@ function mount(root, api) {
 				navSelect.value = st.nav_layout === 'top' ? 'top' : 'side';
 				tempSelect.value = st.temp_layout === 'stack' ? 'stack' : 'grid';
 				brandInput.value = st.brand_title || '';
-				var wm = st.wallpaper_mode || 'bing';
-				wpSelect.value = (wm === 'local' || wm === 'gradient') ? wm : 'bing';
+				var wm = st.wallpaper_mode || 'gradient';
+				wpSelect.value = wm === 'local' ? 'local' : 'gradient';
 				updCheck.checked = st.update_check !== false;
 				setMsg('', false);
 				openState = true;
@@ -1532,13 +1501,13 @@ function mount(root, api) {
 			return;
 		}
 		latestUpdateInfo = info;
-		setText(ui.updatePill, '新版本 v' + info.version + ' ↑');
+		setText(ui.updatePill, 'Yeni Sürüm v' + info.version + ' ↑');
 		ui.updatePill.style.display = '';
 	}
 
 	function fetchUpdateInfo(url) {
-		if (typeof fetch !== 'function' || !/^https?:\/\//i.test(String(url || '').trim()))
-			return Promise.reject(Error('无法请求更新源'));
+		if (typeof fetch !== 'function' || !/^https:\/\/api\.github\.com\/repos\/Nuilas\/luci-mao(\/|$)/i.test(String(url || '').trim()))
+			return Promise.reject(Error('Güncelleme kaynağına erişilemiyor'));
 		var cleanUrl = String(url).trim();
 		var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
 		var tId = ctrl ? setTimeout(function() { ctrl.abort(); }, 4500) : null;
@@ -1608,7 +1577,7 @@ function mount(root, api) {
 			errorText = '';
 			schedule(300);
 		} catch (e) {
-			errorText = '无法开始检测：' + (e.message || e);
+			errorText = 'Test başlatılamadı: ' + (e.message || e);
 			if (latest)
 				updateView(latest);
 		}
@@ -1625,17 +1594,17 @@ function mount(root, api) {
 		var updatePill = el('button', 'mf-update-pill', '');
 		updatePill.type = 'button';
 		updatePill.style.display = 'none';
-		updatePill.title = '查看新版本更新说明';
+		updatePill.title = 'Yeni sürüm notlarını gör';
 		updatePill.onclick = function() {
 			if (latestUpdateInfo && updateModal)
 				updateModal.open(latestUpdateInfo);
 		};
 		var topLeft = add(el('div', 'mf-top-left'), [modelEl, updatePill]);
-		var rebootBtn = button('重启路由器', async function() {
+		var rebootBtn = button('Yeniden Başlat', async function() {
 			try {
 				await api.reboot();
 			} catch (e) {
-				errorText = '重启失败：' + (e.message || e);
+				errorText = 'Yeniden başlatma başarısız: ' + (e.message || e);
 				if (latest)
 					updateView(latest);
 			}
@@ -1644,9 +1613,9 @@ function mount(root, api) {
 
 		// Status banner
 		var statusDot = el('span', 'mf-pulse-dot');
-		var statusWanText = el('strong', '', '网络检测中');
-		var statusDevText = el('span', '', '0 台已发现设备');
-		var statusUptimeText = el('span', '', '已运行 —');
+		var statusWanText = el('strong', '', 'Ağ denetleniyor');
+		var statusDevText = el('span', '', '0 cihaz bulundu');
+		var statusUptimeText = el('span', '', 'Çalışma süresi —');
 		var statusEl = add(el('div', 'mf-status'), [
 			add(el('span', 'mf-status-item'), [statusDot, statusWanText]),
 			el('span', 'mf-status-sep', ''),
@@ -1673,18 +1642,18 @@ function mount(root, api) {
 			return { card: c, numEl: numEl, unitEl: unitEl, noteEl: noteEl };
 		}
 
-		var downCard = makeRateCard('下载速率', 'down', 'mf-down', 'WAN 实际接收速率');
-		var upCard = makeRateCard('上传速率', 'up', 'mf-up', 'WAN 实际发送速率');
+		var downCard = makeRateCard('İndirme Hızı', 'down', 'mf-down', 'WAN indirme hızı');
+		var upCard = makeRateCard('Yükleme Hızı', 'up', 'mf-up', 'WAN yükleme hızı');
 
 		// Connections KPI card (clickable to open live connections monitor)
 		var connCard = el('section', 'mf-card mf-kpi mf-kpi-clickable');
 		connCard.setAttribute('role', 'button');
 		connCard.setAttribute('tabindex', '0');
-		connCard.title = '点击查看实时连接明细';
+		connCard.title = 'Canlı bağlantı ayrıntılarını görmek için tıklayın';
 		var connHead = add(el('div', 'mf-kpi-head'), [
 			icon('link', 'mf-kpi-ico'),
-			el('span', 'mf-kpi-title', '连接数'),
-			el('span', 'mf-kpi-link', '查看明细 ›')
+			el('span', 'mf-kpi-title', 'Bağlantılar'),
+			el('span', 'mf-kpi-link', 'Ayrıntılar ›')
 		]);
 		var connNumEl = el('span', 'mf-kpi-num', '—');
 		var connMaxEl = el('span', 'mf-kpi-max', '');
@@ -1710,23 +1679,18 @@ function mount(root, api) {
 
 		// NAT KPI card with capsule badge + compact refresh button
 		var natCard = el('section', 'mf-card mf-kpi');
-		var natBtn = button('刷新', triggerNat, 'mf-btn mf-btn-xs', 'refresh');
-		natBtn.title = '重新检测 NAT 类型';
-		var natTitleEl = el('span', 'mf-kpi-title', 'NAT 类型');
+		var natBtn = button('Test Et', triggerNat, 'mf-btn mf-btn-xs', 'refresh');
+		natBtn.title = 'NAT türünü manuel test et';
+		var natTitleEl = el('span', 'mf-kpi-title', 'NAT Türü');
 		var natHead = add(el('div', 'mf-kpi-head'), [
 			icon('nat', 'mf-kpi-ico'),
 			natTitleEl,
 			natBtn
 		]);
-		var natBadge = el('span', 'mf-badge muted', '尚未检测');
+		var natBadge = el('span', 'mf-badge muted', 'Test Edilmedi');
 		var natValWrap = add(el('div', 'mf-kpi-val mf-kpi-badge-wrap'), [natBadge]);
-		var natNote = el('span', 'mf-note', 'stun6.gou.fan');
-		var natExtLink = el('a', 'mf-kpi-ext-link', '测 NAT ↗');
-		natExtLink.href = 'https://mao.fan/mynat';
-		natExtLink.target = '_blank';
-		natExtLink.rel = 'noreferrer';
-		natExtLink.title = '前往 mao.fan/mynat 在线检测 NAT 类型';
-		var natFoot = add(el('div', 'mf-nat-foot'), [natNote, natExtLink]);
+		var natNote = el('span', 'mf-note', 'Manuel STUN');
+		var natFoot = add(el('div', 'mf-nat-foot'), [natNote]);
 		add(natCard, [natHead, natValWrap, natFoot]);
 
 		var metrics = add(el('div', 'mf-metrics'), [
@@ -1741,12 +1705,12 @@ function mount(root, api) {
 		var portsActivePill = el('span', 'mf-pill-muted', '');
 		var portsHeadLeft = add(el('div', 'mf-card-title-left'), [
 			icon('wired', 'mf-card-ico'),
-			el('h3', '', '物理接口'),
+			el('h3', '', 'Fiziksel Portlar'),
 			portsActivePill
 		]);
 		var portsLegend = add(el('span', 'mf-ports-legend'), [
-			add(el('span', 'mf-legend-item'), [el('i', 'mf-dot is-up'), document.createTextNode('已连接')]),
-			add(el('span', 'mf-legend-item'), [el('i', 'mf-dot is-down'), document.createTextNode('未连接')])
+			add(el('span', 'mf-legend-item'), [el('i', 'mf-dot is-up'), document.createTextNode('Bağlı')]),
+			add(el('span', 'mf-legend-item'), [el('i', 'mf-dot is-down'), document.createTextNode('Bağlı Değil')])
 		]);
 		var portsCardHead = add(el('div', 'mf-card-head mf-ports-card-head'), [portsHeadLeft, portsLegend]);
 		var ethStripEl = el('div', 'mf-eth-strip');
@@ -1761,7 +1725,7 @@ function mount(root, api) {
 		trafficSubEl.style.display = 'none';
 		var trafficHeadLeft = add(el('div', 'mf-card-title-left'), [
 			icon('chart', 'mf-card-ico mf-down'),
-			el('h3', '', '实时流量'),
+			el('h3', '', 'Canlı Trafik'),
 			trafficSubEl
 		]);
 		var trafficViewBtns = {};
@@ -1777,13 +1741,13 @@ function mount(root, api) {
 		}
 		var trafficTools = add(el('div', 'mf-traffic-tools'), [
 			add(el('span', 'mf-legend-pair'), [
-				add(el('span', 'mf-legend-chip'), [el('i', 'mf-line-mark down'), document.createTextNode('下载')]),
-				add(el('span', 'mf-legend-chip'), [el('i', 'mf-line-mark up'), document.createTextNode('上传')])
+				add(el('span', 'mf-legend-chip'), [el('i', 'mf-line-mark down'), document.createTextNode('İndirme')]),
+				add(el('span', 'mf-legend-chip'), [el('i', 'mf-line-mark up'), document.createTextNode('Yükleme')])
 			]),
 			add(el('div', 'mf-seg'), [
-				makeTrafficBtn('15m', '15 分钟'),
-				makeTrafficBtn('today', '今日'),
-				makeTrafficBtn('7d', '7 天')
+				makeTrafficBtn('15m', '15 dk'),
+				makeTrafficBtn('today', 'Bugün'),
+				makeTrafficBtn('7d', '7 Gün')
 			])
 		]);
 		var chartWrap = el('div', 'mf-chart-wrap');
@@ -1806,16 +1770,16 @@ function mount(root, api) {
 			return { row: rowEl, labelEl: labelEl, valEl: valEl };
 		}
 		var wanIpRow = makeInfoRow('WAN IPv4');
-		var pubIpRow = makeInfoRow('公网 IPv4');
-		var gwRow = makeInfoRow('默认网关');
+		var pubIpRow = makeInfoRow('Genel IPv4');
+		var gwRow = makeInfoRow('Varsayılan Ağ Geçidi');
 		var gwLatPill = el('span', 'mf-badge-sm muted mf-gw-lat-pill', '—');
 		var gwLatRow = add(el('div', 'mf-row'), [
-			el('span', 'mf-row-label', '网关延迟'),
+			el('span', 'mf-row-label', 'Ağ Geçidi Gecikmesi'),
 			gwLatPill
 		]);
 		var dnsValEl = el('div', 'mf-dns-list');
 		var dnsRow = {
-			row: add(el('div', 'mf-row'), [el('span', 'mf-row-label', 'DNS 服务器'), dnsValEl]),
+			row: add(el('div', 'mf-row'), [el('span', 'mf-row-label', 'DNS Sunucuları'), dnsValEl]),
 			valEl: dnsValEl
 		};
 		var ipv6ValEl = el('div', 'mf-ipv6-val');
@@ -1833,33 +1797,33 @@ function mount(root, api) {
 		]);
 
 		add(internetCard, [
-			cardHeader('globe', '上网信息', '', internetHeadExtra),
+			cardHeader('globe', 'İnternet Bilgisi', '', internetHeadExtra),
 			internetRows
 		]);
 
 		// Clients card (Online / Offline tabs + Month / Today traffic period switch)
 		var devicesCard = el('section', 'mf-card mf-devices-card');
-		var tabOnlineBtn = el('button', 'mf-seg-btn is-active', '在线 0');
+		var tabOnlineBtn = el('button', 'mf-seg-btn is-active', 'Çevrimiçi 0');
 		tabOnlineBtn.type = 'button';
 		tabOnlineBtn.onclick = function() {
 			clientTabMode = 'online';
 			showAllDevices = false;
 			if (latest) updateView(latest);
 		};
-		var tabOfflineBtn = el('button', 'mf-seg-btn', '离线 0');
+		var tabOfflineBtn = el('button', 'mf-seg-btn', 'Çevrimdışı 0');
 		tabOfflineBtn.type = 'button';
 		tabOfflineBtn.onclick = function() {
 			clientTabMode = 'offline';
 			showAllDevices = false;
 			if (latest) updateView(latest);
 		};
-		var periodBtnToday = el('button', 'mf-seg-btn is-active', '今日');
+		var periodBtnToday = el('button', 'mf-seg-btn is-active', 'Bugün');
 		periodBtnToday.type = 'button';
 		periodBtnToday.onclick = function() {
 			trafficPeriodMode = 'today';
 			if (latest) updateView(latest);
 		};
-		var periodBtnMonth = el('button', 'mf-seg-btn', '本月');
+		var periodBtnMonth = el('button', 'mf-seg-btn', 'Bu Ay');
 		periodBtnMonth.type = 'button';
 		periodBtnMonth.onclick = function() {
 			trafficPeriodMode = 'period';
@@ -1870,7 +1834,7 @@ function mount(root, api) {
 		]);
 		var devHeaderLeft = add(el('div', 'mf-card-title-left'), [
 			icon('devices', 'mf-card-ico'),
-			el('h3', '', '客户端'),
+			el('h3', '', 'İstemciler'),
 			add(el('div', 'mf-seg mf-seg-xs mf-client-tabs'), [tabOnlineBtn, tabOfflineBtn])
 		]);
 		var devHead = add(el('div', 'mf-card-head'), [devHeaderLeft, devHeadRight]);
@@ -1878,19 +1842,19 @@ function mount(root, api) {
 		var tableWrap = el('div', 'mf-table-wrap');
 		var table = el('table', 'mf-table');
 		var headRow = el('tr');
-		var colAccessTh = el('th', '', '接入方式');
-		var colDownTh = el('th', '', '下载');
-		var colUpTh = el('th', '', '上传');
-		var colLastSeenTh = el('th', '', '最后在线');
+		var colAccessTh = el('th', '', 'Erişim');
+		var colDownTh = el('th', '', 'İndirme');
+		var colUpTh = el('th', '', 'Yükleme');
+		var colLastSeenTh = el('th', '', 'Son Görülme');
 		colLastSeenTh.style.display = 'none';
-		var totalColTh = el('th', 'is-right', '今日流量');
-		add(headRow, [el('th', '', '设备'), colAccessTh, colDownTh, colUpTh, colLastSeenTh, totalColTh]);
+		var totalColTh = el('th', 'is-right', 'Bugünkü Trafik');
+		add(headRow, [el('th', '', 'Cihaz'), colAccessTh, colDownTh, colUpTh, colLastSeenTh, totalColTh]);
 		table.appendChild(add(el('thead'), [headRow]));
 		var tableBody = el('tbody');
 		table.appendChild(tableBody);
 		tableWrap.appendChild(table);
 
-		var emptyClientsEl = el('p', 'mf-note mf-empty', '暂无已发现设备');
+		var emptyClientsEl = el('p', 'mf-note mf-empty', 'Henüz cihaz bulunamadı');
 		emptyClientsEl.style.display = 'none';
 		var toggleMoreBtn = el('button', 'mf-more-btn', '');
 		toggleMoreBtn.type = 'button';
@@ -1902,7 +1866,7 @@ function mount(root, api) {
 		};
 		var nlbwNoticeEl = add(el('div', 'mf-notice warn'), [
 			icon('alert', 'mf-notice-svg'),
-			el('span', '', '暂未检测到 nlbwmon 或内核 conntrack 流量计数，单设备流量暂不可用。')
+			el('span', '', 'nlbwmon veya çekirdek conntrack trafik sayacı algılanmadı; cihaz bazlı trafik kullanılamıyor.')
 		]);
 		nlbwNoticeEl.style.display = 'none';
 
@@ -1910,8 +1874,8 @@ function mount(root, api) {
 		try { offloadDismissed = sessionStorage.getItem('maofan-offload-notice-dismissed') === '1'; } catch (e) {}
 		var offloadCloseBtn = el('button', 'mf-notice-close', '×');
 		offloadCloseBtn.type = 'button';
-		offloadCloseBtn.title = '本次会话不再提示';
-		offloadCloseBtn.setAttribute('aria-label', '关闭提示');
+		offloadCloseBtn.title = 'Bu oturumda bir daha gösterme';
+		offloadCloseBtn.setAttribute('aria-label', 'Uyarıyı kapat');
 		var offloadNoticeText = el('span', '', '');
 		var offloadNoticeEl = add(el('div', 'mf-notice info mf-notice-dismissible'), [
 			icon('info', 'mf-notice-svg'),
@@ -1950,7 +1914,7 @@ function mount(root, api) {
 		var memBarFill = el('div', 'mf-bar-fill mf-bar-down');
 		var memDetailEl = el('span', 'mf-note mf-hw-right', '');
 		var hwMemRow = add(el('div', 'mf-hw-row mf-hw-metric-grid'), [
-			el('span', 'mf-hw-label', '内存'),
+			el('span', 'mf-hw-label', 'Bellek'),
 			memPctEl,
 			add(el('div', 'mf-bar-track mf-hw-bar'), [memBarFill]),
 			memDetailEl
@@ -1960,7 +1924,7 @@ function mount(root, api) {
 		var storageFill = el('div', 'mf-bar-fill mf-bar-down');
 		var storageValEl = el('span', 'mf-note mf-hw-right', '—');
 		var hwStorageRow = add(el('div', 'mf-hw-row mf-hw-metric-grid'), [
-			el('span', 'mf-hw-label', '存储'),
+			el('span', 'mf-hw-label', 'Depolama'),
 			storagePctEl,
 			add(el('div', 'mf-bar-track mf-hw-bar'), [storageFill]),
 			storageValEl
@@ -1968,14 +1932,14 @@ function mount(root, api) {
 
 		var tempGrid = el('div', 'mf-temp-grid');
 		var hwTempBlock = add(el('div', 'mf-hw-row mf-hw-temp-grid'), [
-			el('span', 'mf-hw-label', '温度'),
+			el('span', 'mf-hw-label', 'Sıcaklık'),
 			tempGrid
 		]);
 
 		var featuresWrap = el('div', 'mf-features-row');
 
 		add(hwCard, [
-			cardHeader('router', '路由器状态', ''),
+			cardHeader('router', 'Yönlendirici Durumu', ''),
 			hwCpuRow,
 			hwMemRow,
 			hwStorageRow,
@@ -1986,24 +1950,24 @@ function mount(root, api) {
 		// Wireless Summary Card (auto falls back to Quick Links on wired/x86 routers)
 		var urls = api.urls || {};
 		var wifiCard = el('section', 'mf-card mf-wifi-card');
-		var wifiManageLink = el('a', 'mf-card-link', '管理 ›');
+		var wifiManageLink = el('a', 'mf-card-link', 'Yönet ›');
 		wifiManageLink.href = urls.wireless || '/cgi-bin/luci/admin/network/wireless';
-		var wifiCardHead = cardHeader('wifi', '无线网络', 'mf-down', wifiManageLink);
+		var wifiCardHead = cardHeader('wifi', 'Kablosuz Ağ', 'mf-down', wifiManageLink);
 		var wifiListEl = el('div', 'mf-wifi-list');
 		add(wifiCard, [wifiCardHead, wifiListEl]);
 
 		var quickCard = el('section', 'mf-card mf-quick-card');
 		var quickGrid = add(el('div', 'mf-quick-grid'), [
-			add(el('a', 'mf-quick-item'), [icon('wired', 'mf-ico'), el('span', '', '网络接口')]),
-			add(el('a', 'mf-quick-item'), [icon('alert', 'mf-ico'), el('span', '', '防火墙')]),
-			add(el('a', 'mf-quick-item'), [icon('clock', 'mf-ico'), el('span', '', '系统日志')]),
-			add(el('a', 'mf-quick-item'), [icon('disk', 'mf-ico'), el('span', '', '软件包')])
+			add(el('a', 'mf-quick-item'), [icon('wired', 'mf-ico'), el('span', '', 'Arabirimler')]),
+			add(el('a', 'mf-quick-item'), [icon('alert', 'mf-ico'), el('span', '', 'Güvenlik Duvarı')]),
+			add(el('a', 'mf-quick-item'), [icon('clock', 'mf-ico'), el('span', '', 'Sistem Günlüğü')]),
+			add(el('a', 'mf-quick-item'), [icon('disk', 'mf-ico'), el('span', '', 'Paketler')])
 		]);
 		quickGrid.children[0].href = urls.network || '/cgi-bin/luci/admin/network/network';
 		quickGrid.children[1].href = urls.firewall || '/cgi-bin/luci/admin/network/firewall';
 		quickGrid.children[2].href = urls.syslog || '/cgi-bin/luci/admin/status/syslog';
 		quickGrid.children[3].href = urls.software || '/cgi-bin/luci/admin/system/package-manager';
-		add(quickCard, [cardHeader('devices', '常用入口', ''), quickGrid]);
+		add(quickCard, [cardHeader('devices', 'Hızlı Erişim', ''), quickGrid]);
 		quickCard.style.display = 'none';
 
 		var rightBottomCol = add(el('div', 'mf-col-right-bottom'), [
@@ -2139,7 +2103,7 @@ function mount(root, api) {
 				: ((stats && stats.daily) || []);
 			var sumAll = 0;
 			arr.forEach(function(p) { sumAll += (p[0] || 0) + (p[1] || 0); });
-			setText(ui.trafficSubEl, (trafficView === 'today' ? '今日共 ' : '7 天共 ') + core.bytes(sumAll));
+			setText(ui.trafficSubEl, (trafficView === 'today' ? 'Bugün toplam ' : '7 gün toplam ') + core.bytes(sumAll));
 			ui.trafficSubEl.style.display = '';
 			ui.chart.updateBars(trafficView, stats);
 		} else {
@@ -2216,7 +2180,7 @@ function mount(root, api) {
 		var activeMacs = new Set();
 		var desiredNodes = [];
 
-		setText(ui.colAccessTh, isOfflineTab ? '上次接入' : '接入方式');
+		setText(ui.colAccessTh, isOfflineTab ? 'Son Erişim' : 'Erişim');
 		ui.colDownTh.style.display = isOfflineTab ? 'none' : '';
 		ui.colUpTh.style.display = isOfflineTab ? 'none' : '';
 		ui.colLastSeenTh.style.display = isOfflineTab ? '' : 'none';
@@ -2243,16 +2207,16 @@ function mount(root, api) {
 
 			var rawAccess = d.client.access || d.client.device || '';
 			var isWifi = rawAccess.indexOf('Wi-Fi') !== -1;
-			var isHist = rawAccess === '历史记录';
+			var isHist = rawAccess === 'Geçmiş Kayıt';
 			var accessKind = isWifi ? 'wifi' : (isHist ? 'clock' : 'wired');
 			if (entry.accessType !== accessKind) {
 				entry.accessType = accessKind;
 				entry.accessIcoWrap.replaceChildren(icon(accessKind, 'mf-acc-svg'));
 			}
-			var accessLabel = isWifi ? (rawAccess.replace(/^Wi-Fi\s*·?\s*/i, '') || 'Wi-Fi') : (isHist ? '历史记录' : '有线');
+			var accessLabel = isWifi ? (rawAccess.replace(/^Wi-Fi\s*·?\s*/i, '') || 'Wi-Fi') : (isHist ? 'Geçmiş Kayıt' : 'Kablolu');
 			setText(entry.accessText, accessLabel);
 			entry.accessText.parentNode.title = d.client.signal != null
-				? (rawAccess + ' · 信号 ' + d.client.signal + ' dBm')
+				? (rawAccess + ' · Sinyal ' + d.client.signal + ' dBm')
 				: rawAccess;
 
 			entry.downTd.style.display = isOfflineTab ? 'none' : '';
@@ -2305,7 +2269,7 @@ function mount(root, api) {
 			ui.toggleMoreBtn.style.display = '';
 			setText(
 				ui.toggleMoreBtn,
-				showAllDevices ? '收起列表' : ('展开全部' + (isOfflineTab ? '离线' : '在线') + '客户端（共 ' + list.length + ' 台）')
+				showAllDevices ? 'Listeyi Daralt' : ('Tüm ' + (isOfflineTab ? 'Çevrimdışı' : 'Çevrimiçi') + ' İstemcileri Göster (' + list.length + ')')
 			);
 		} else {
 			ui.toggleMoreBtn.style.display = 'none';
@@ -2328,16 +2292,16 @@ function mount(root, api) {
 		if (p.role === 'wan')
 			iconBox.appendChild(el('span', 'mf-port-wan-badge', 'W'));
 		var label = p.label || p.name;
-		var duplexText = p.duplex === 'full' ? '全双工' : (p.duplex === 'half' ? '半双工' : '');
+		var duplexText = p.duplex === 'full' ? 'Tam Çift Yönlü' : (p.duplex === 'half' ? 'Yarı Çift Yönlü' : '');
 		var speedText = isUsb
-			? (up ? (p.usb_gen || '已连接') : '未连接')
+			? (up ? (p.usb_gen || 'Bağlı') : 'Bağlı Değil')
 			: (isWide && up && p.speed > 0
 				? (formatPortSpeed(p.speed, up) + (duplexText ? (' · ' + duplexText) : ''))
 				: formatPortSpeed(p.speed, up));
 		if (isUsb) {
-			item.title = label + ' · ' + (up ? ('已连接 · ' + (p.product || 'USB 设备')) : '未插入设备');
+			item.title = label + ' · ' + (up ? ('Bağlı · ' + (p.product || 'USB Aygıtı')) : 'Takılı aygıt yok');
 		} else {
-			item.title = label + ' (' + p.name + ') · ' + (up ? '已连接' : '未连接') +
+			item.title = label + ' (' + p.name + ') · ' + (up ? 'Bağlı' : 'Bağlı Değil') +
 				(p.speed > 0 ? (' · ' + p.speed + ' Mbps') : '') +
 				(duplexText ? (' · ' + duplexText) : '');
 		}
@@ -2370,7 +2334,7 @@ function mount(root, api) {
 		ui.portsCard.style.display = '';
 		var upCnt = ethList.filter(function(p) { return p.up; }).length +
 			usbList.filter(function(p) { return p.up; }).length;
-		setText(ui.portsActivePill, '已连接 ' + upCnt + ' / ' + total);
+		setText(ui.portsActivePill, 'Bağlı ' + upCnt + ' / ' + total);
 
 		var isWide = total <= 6;
 		ui.hwPortsRow.classList.toggle('is-wide', isWide);
@@ -2406,17 +2370,17 @@ function mount(root, api) {
 			var is5g = r.band === '5 GHz';
 			var badge = el('span', 'mf-badge-sm ' + (is5g ? 'info' : 'ok'), is5g ? '5G' : '2.4G');
 			var subParts = [];
-			if (r.channel != null) subParts.push('信道 ' + r.channel);
+			if (r.channel != null) subParts.push('Kanal ' + r.channel);
 			if (r.htmode) subParts.push(formatHtmode(r.htmode));
 			var ssidLine = add(el('div', 'mf-wifi-ssid-row'), [
 				el('strong', 'mf-wifi-ssid', r.ssid),
-				r.encryption ? el('span', 'mf-wifi-enc' + (r.encryption === '无加密' ? ' is-open' : ''), r.encryption) : null
+				r.encryption ? el('span', 'mf-wifi-enc' + (r.encryption === 'Şifresiz' ? ' is-open' : ''), r.encryption) : null
 			]);
 			var mid = add(el('div', 'mf-wifi-mid'), [
 				ssidLine,
 				el('span', 'mf-note', subParts.join(' · ') || r.band)
 			]);
-			var cnt = el('span', 'mf-wifi-cnt', (r.clients || 0) + ' 台');
+			var cnt = el('span', 'mf-wifi-cnt', (r.clients || 0) + ' cihaz');
 			return add(el('div', 'mf-wifi-row'), [badge, mid, cnt]);
 		});
 		ui.wifiListEl.replaceChildren.apply(ui.wifiListEl, rows);
@@ -2511,19 +2475,19 @@ function mount(root, api) {
 		var statusWanText;
 		if (isMultiWan) {
 			if (wanSummary.state === 'ok')
-				statusWanText = wanSummary.total === 2 ? '双 WAN 正常' : ('多 WAN 正常（' + wanSummary.online + '/' + wanSummary.total + '）');
+				statusWanText = wanSummary.total === 2 ? 'Çift WAN Normal' : ('Çoklu WAN Normal (' + wanSummary.online + '/' + wanSummary.total + ')');
 			else if (wanSummary.state === 'partial')
-				statusWanText = 'WAN 部分在线（' + wanSummary.online + '/' + wanSummary.total + ' · ' + wanSummary.offlineNames.join(', ') + ' 离线）';
+				statusWanText = 'Kısmi WAN Çevrimiçi (' + wanSummary.online + '/' + wanSummary.total + ' · ' + wanSummary.offlineNames.join(', ') + ' çevrimdışı)';
 			else
-				statusWanText = 'WAN 均未连接';
+				statusWanText = 'WAN Bağlı Değil';
 		} else {
 			statusWanText = uplink.status;
 		}
 		setText(ui.statusWanText, statusWanText);
 		setText(ui.wanIpLabel, isMultiWan ? 'WAN IPv4' : uplink.ipLabel);
-		setText(ui.natTitleEl, isMultiWan ? 'NAT 类型' : uplink.natTitle);
-		setText(ui.statusDevText, (s.clients || []).length + ' 台在线客户端');
-		setText(ui.statusUptimeText, '已运行 ' + formatUptime(s.uptime));
+		setText(ui.natTitleEl, isMultiWan ? 'NAT Türü' : uplink.natTitle);
+		setText(ui.statusDevText, (s.clients || []).length + ' çevrimiçi istemci');
+		setText(ui.statusUptimeText, 'Çalışma: ' + formatUptime(s.uptime));
 
 		if (errorText) {
 			setText(ui.errorEl, errorText);
@@ -2555,8 +2519,8 @@ function mount(root, api) {
 			wanSummary.list.forEach(function(w) {
 				var lbl = w.label || w.name;
 				if (!w.up) {
-					downParts.push(lbl + ' 离线');
-					upParts.push(lbl + ' 离线');
+					downParts.push(lbl + ' çevrimdışı');
+					upParts.push(lbl + ' çevrimdışı');
 				} else if (w.rate && w.rate.rx != null) {
 					hasPerWanRate = true;
 					downParts.push(lbl + ' ' + core.rate(w.rate.rx));
@@ -2565,8 +2529,8 @@ function mount(root, api) {
 			});
 			ui.downNote.className = 'mf-note mf-kpi-note-multi';
 			ui.upNote.className = 'mf-note mf-kpi-note-multi';
-			var downNoteText = hasPerWanRate ? downParts.join(' · ') : '多 WAN 聚合接收速率';
-			var upNoteText = hasPerWanRate ? upParts.join(' · ') : '多 WAN 聚合发送速率';
+			var downNoteText = hasPerWanRate ? downParts.join(' · ') : 'Çoklu WAN toplam indirme';
+			var upNoteText = hasPerWanRate ? upParts.join(' · ') : 'Çoklu WAN toplam yükleme';
 			setText(ui.downNote, downNoteText);
 			setText(ui.upNote, upNoteText);
 			ui.downNote.title = downNoteText;
@@ -2583,32 +2547,32 @@ function mount(root, api) {
 		ui.connFill.className = 'mf-bar-fill ' + (cPct >= 85 ? 'mf-bar-danger' : (cPct >= 65 ? 'mf-bar-warn' : 'mf-bar-down'));
 		setText(ui.connPct, cPct < 1 && cPct > 0 ? cPct.toFixed(1) + '%' : Math.round(cPct) + '%');
 
-		// KPI: NAT badge (unified Chinese labels, no hover tooltip)
+		// KPI: NAT badge
 		var natMap = {
-			open: { text: '公网直连', cls: 'ok' },
-			'full-cone': { text: 'NAT1 · 全锥形', cls: 'ok' },
-			restricted: { text: 'NAT2 · 受限锥形', cls: 'info' },
-			'port-restricted': { text: 'NAT3 · 端口受限', cls: 'warn' },
-			symmetric: { text: 'NAT4 · 对称形', cls: 'danger' },
-			unknown: { text: '无法完整判定', cls: 'muted' }
+			open: { text: 'Doğrudan Genel IP', cls: 'ok' },
+			'full-cone': { text: 'NAT1 · Full Cone', cls: 'ok' },
+			restricted: { text: 'NAT2 · Restricted', cls: 'info' },
+			'port-restricted': { text: 'NAT3 · Port-Restricted', cls: 'warn' },
+			symmetric: { text: 'NAT4 · Simetrik', cls: 'danger' },
+			unknown: { text: 'Belirlenemedi', cls: 'muted' }
 		};
 		var natInfo;
 		if (s.nat_running)
-			natInfo = { text: '检测中…', cls: 'info' };
+			natInfo = { text: 'Test ediliyor…', cls: 'info' };
 		else if (activeNat && s.time - activeNat.time > 86400)
-			natInfo = { text: '检测已过期', cls: 'muted' };
+			natInfo = { text: 'Test güncel değil', cls: 'muted' };
 		else if (activeNat && activeNat.type === 'unknown' && activeNat.error && activeNat.error.indexOf('maofan-stun') >= 0)
-			natInfo = { text: '需在线检测', cls: 'muted' };
+			natInfo = { text: 'Çevrimiçi test gerekli', cls: 'muted' };
 		else
-			natInfo = natMap[(activeNat || {}).type] || { text: '尚未检测', cls: 'muted' };
+			natInfo = natMap[(activeNat || {}).type] || { text: 'Test Edilmedi', cls: 'muted' };
 
 		var longNatBadge = natInfo.text.length >= 16;
 		ui.natBadge.className = 'mf-badge ' + natInfo.cls + (longNatBadge ? ' is-compact' : '');
 		setText(ui.natBadge, natInfo.text);
-		var natNote = isMultiWan ? ((activeWan.label || activeWan.name) + ' · stun6.gou.fan') : 'stun6.gou.fan';
+		var natNote = isMultiWan ? ((activeWan.label || activeWan.name) + ' · Manuel STUN') : 'Manuel STUN';
 		if (activeNat && activeNat.time) {
 			var ageMin = Math.max(0, Math.floor((s.time - activeNat.time) / 60));
-			var ageText = ageMin < 1 ? '刚刚' : (ageMin < 60 ? (ageMin + ' 分钟前') : (Math.floor(ageMin / 60) + ' 小时前'));
+			var ageText = ageMin < 1 ? 'Az önce' : (ageMin < 60 ? (ageMin + ' dk önce') : (Math.floor(ageMin / 60) + ' sa önce'));
 			natNote = (isMultiWan ? (activeWan.label || activeWan.name) : uplink.natNote) + ' · ' + ageText;
 		}
 		setText(ui.natNote, natNote);
@@ -2632,7 +2596,7 @@ function mount(root, api) {
 					var active = w.name === selectedWanName;
 					var btn = el('button', 'mf-seg-btn mf-wan-tab-btn' + (active ? ' is-active' : ''));
 					btn.type = 'button';
-					btn.title = w.name + (w.up ? '（在线）' : '（离线）');
+					btn.title = w.name + (w.up ? ' (Çevrimiçi)' : ' (Çevrimdışı)');
 					add(btn, [
 						el('i', 'mf-wan-tab-dot ' + (w.up ? 'is-up' : 'is-down')),
 						el('span', '', w.label || w.name)
@@ -2655,10 +2619,10 @@ function mount(root, api) {
 		ui.wanProtoPill.classList.toggle('is-down', !wanUp);
 		ui.wanProtoPill.classList.toggle('is-warn', wanUp && !isPppoe && !uplink.bypass);
 		ui.wanProtoDot.classList.toggle('is-up', wanUp);
-		setText(ui.wanProtoText, !wanUp ? '未联网' : (uplink.proto || formatWanProto(activeWan && activeWan.proto)));
+		setText(ui.wanProtoText, !wanUp ? 'Bağlı Değil' : (uplink.proto || formatWanProto(activeWan && activeWan.proto)));
 		ui.wanProtoPill.title = uplink.role === 'lan'
-			? ('旁路由：经 LAN 口接入上游网络 · ' + formatWanProto(activeWan && activeWan.proto))
-			: ('上网方式：' + formatWanProto(activeWan && activeWan.proto));
+			? ('Yan yönlendirici: LAN üzerinden üst ağa bağlı · ' + formatWanProto(activeWan && activeWan.proto))
+			: ('Bağlantı türü: ' + formatWanProto(activeWan && activeWan.proto));
 		setText(ui.wanIpEl, activeWan && activeWan.ip);
 		setText(ui.pubIpEl, activeNat && activeNat.public_ip);
 		setText(ui.gwEl, activeWan && activeWan.gateway);
@@ -2668,11 +2632,11 @@ function mount(root, api) {
 			var latCls = lat <= 15 ? 'ok' : (lat <= 50 ? 'warn' : 'danger');
 			ui.gwLatPill.className = 'mf-badge-sm mf-gw-lat-pill ' + latCls;
 			setText(ui.gwLatPill, latText);
-			ui.gwLatPill.title = '路由器到默认网关 ' + activeWan.gateway + ' 的 ICMP 往返延迟';
+			ui.gwLatPill.title = 'Yönlendiriciden ağ geçidine (' + activeWan.gateway + ') ICMP gecikmesi';
 		} else {
 			ui.gwLatPill.className = 'mf-badge-sm muted mf-gw-lat-pill';
-			setText(ui.gwLatPill, wanUp ? '检测中' : '—');
-			ui.gwLatPill.title = '等待首次网关延迟探测';
+			setText(ui.gwLatPill, wanUp ? 'Ölçülüyor' : '—');
+			ui.gwLatPill.title = 'İlk ağ geçidi gecikme ölçümü bekleniyor';
 		}
 		var dnsList = ((activeWan && activeWan.dns) || []).slice(0, 2);
 		var dnsKey = dnsList.join(',');
@@ -2695,13 +2659,13 @@ function mount(root, api) {
 			if (v6Primary) {
 				var addrBtn = el('button', 'mf-ipv6-addr', v6Primary);
 				addrBtn.type = 'button';
-				addrBtn.title = '点击复制 IPv6 地址';
+				addrBtn.title = 'IPv6 adresini kopyala';
 				addrBtn.onclick = function() {
 					copyText(v6Primary).then(function(ok) {
 						if (!ok) return;
 						var orig = v6Primary;
 						addrBtn.classList.add('is-copied');
-						setText(addrBtn, '已复制 ✓');
+						setText(addrBtn, 'Kopyalandı ✓');
 						setTimeout(function() {
 							addrBtn.classList.remove('is-copied');
 							setText(addrBtn, orig);
@@ -2712,13 +2676,13 @@ function mount(root, api) {
 				if (v6Prefix && v6Prefix !== v6Primary) {
 					var prefBtn = el('button', 'mf-ipv6-prefix', 'PD ' + v6Prefix);
 					prefBtn.type = 'button';
-					prefBtn.title = '点击复制 IPv6 PD 前缀';
+					prefBtn.title = 'IPv6 PD önekini kopyala';
 					prefBtn.onclick = function() {
 						copyText(v6Prefix).then(function(ok) {
 							if (!ok) return;
 							var origP = 'PD ' + v6Prefix;
 							prefBtn.classList.add('is-copied');
-							setText(prefBtn, '已复制前缀 ✓');
+							setText(prefBtn, 'Önek kopyalandı ✓');
 							setTimeout(function() {
 								prefBtn.classList.remove('is-copied');
 								setText(prefBtn, origP);
@@ -2729,7 +2693,7 @@ function mount(root, api) {
 				}
 				ui.ipv6El.replaceChildren.apply(ui.ipv6El, nodes);
 			} else {
-				ui.ipv6El.replaceChildren(el('span', 'mf-row-val is-muted', '未获取地址'));
+				ui.ipv6El.replaceChildren(el('span', 'mf-row-val is-muted', 'Adres alınmadı'));
 			}
 		}
 
@@ -2738,11 +2702,11 @@ function mount(root, api) {
 
 		// Clients (Online & Offline)
 		var acc = s.accounting || {};
-		var periodLabel = acc.period || '本月';
+		var periodLabel = acc.period || 'Bu Ay';
 		setText(ui.periodBtnMonth, periodLabel);
 		ui.periodBtnMonth.classList.toggle('is-active', trafficPeriodMode === 'period');
 		ui.periodBtnToday.classList.toggle('is-active', trafficPeriodMode === 'today');
-		setText(ui.totalColTh, (trafficPeriodMode === 'today' ? '今日' : periodLabel) + '流量');
+		setText(ui.totalColTh, (trafficPeriodMode === 'today' ? 'Bugün' : periodLabel) + ' Trafiği');
 
 		var totals = acc.totals || {};
 		var todayTotals = acc.today || {};
@@ -2784,8 +2748,8 @@ function mount(root, api) {
 		var offlineList = (s.offline_clients || []).map(function(c) { return wrapClientItem(c, true); });
 		allDeviceList = onlineList.concat(offlineList);
 
-		setText(ui.tabOnlineBtn, '在线 ' + onlineList.length);
-		setText(ui.tabOfflineBtn, '离线 ' + offlineList.length);
+		setText(ui.tabOnlineBtn, 'Çevrimiçi ' + onlineList.length);
+		setText(ui.tabOfflineBtn, 'Çevrimdışı ' + offlineList.length);
 		ui.tabOnlineBtn.classList.toggle('is-active', clientTabMode === 'online');
 		ui.tabOfflineBtn.classList.toggle('is-active', clientTabMode === 'offline');
 
@@ -2793,14 +2757,14 @@ function mount(root, api) {
 		var activeList = isOfflineTab ? offlineList : onlineList;
 		var acctAvail = !!(s.accounting && s.accounting.available);
 		updateDevicesTable(activeList, isOfflineTab, s.time, acctAvail);
-		setText(ui.emptyClientsEl, isOfflineTab ? '暂无离线客户端记录' : '暂无在线客户端');
+		setText(ui.emptyClientsEl, isOfflineTab ? 'Çevrimdışı istemci kaydı yok' : 'Çevrimiçi istemci yok');
 		ui.emptyClientsEl.style.display = activeList.length ? 'none' : '';
 		ui.nlbwNoticeEl.style.display = (s.accounting && s.accounting.available) ? 'none' : '';
 		var offFeat = (s.features && s.features.offload) || {};
 		var hasBypassAccel = offFeat.mode === 'hw' || offFeat.mode === 'sfe' || !!offFeat.hw_flows;
 		if (hasBypassAccel && !ui.isOffloadDismissed()) {
-			var accelName = offFeat.mode === 'sfe' ? 'SFE 快速转发' : '硬件流卸载';
-			setText(ui.offloadNoticeText, '已开启' + accelName + '，部分加速流量可能绕过内核统计，导致实时速率或单设备流量偏低/偏高。');
+			var accelName = offFeat.mode === 'sfe' ? 'SFE Hızlı İletim' : 'Donanım Akış Aktarımı';
+			setText(ui.offloadNoticeText, accelName + ' etkin; hızlandırılan trafik çekirdek sayaçlarını atlayabileceği için anlık veya cihaz bazlı değerler farklı görünebilir.');
 			ui.offloadNoticeEl.style.display = '';
 		} else {
 			ui.offloadNoticeEl.style.display = 'none';
@@ -2818,7 +2782,7 @@ function mount(root, api) {
 			seg.className = 'mf-cpu-seg' + (idx < activeSegs ? (' is-on tone-' + cpuTone) : '');
 		});
 		var cpuSpecParts = [];
-		if (s.cpu_cores) cpuSpecParts.push(s.cpu_cores + ' 核');
+		if (s.cpu_cores) cpuSpecParts.push(s.cpu_cores + ' Çekirdek');
 		if (s.cpu_freq_mhz) {
 			cpuSpecParts.push(s.cpu_freq_mhz >= 1000
 				? (s.cpu_freq_mhz / 1000).toFixed(1) + ' GHz'
@@ -2847,7 +2811,7 @@ function mount(root, api) {
 		ui.memBarFill.className = 'mf-bar-fill ' + (memPct >= 85 ? 'mf-bar-danger' : (memPct >= 70 ? 'mf-bar-warn' : 'mf-bar-down'));
 		setText(ui.memDetailEl, formatUsedTotal(memUsedBytes, memory.total));
 		if (memUsedBytes != null && memory.total)
-			ui.memDetailEl.title = '已用 ' + core.bytes(memUsedBytes) + ' · 可用 ' + core.bytes(memAvail) + ' · 总计 ' + core.bytes(memory.total);
+			ui.memDetailEl.title = 'Kullanılan ' + core.bytes(memUsedBytes) + ' · Kullanılabilir ' + core.bytes(memAvail) + ' · Toplam ' + core.bytes(memory.total);
 
 		var storage = s.storage;
 		var availBytes = storage ? storage.bavail * storage.frsize : null;
@@ -2861,12 +2825,12 @@ function mount(root, api) {
 		ui.storageFill.style.width = usedStoragePct != null ? usedStoragePct.toFixed(1) + '%' : '0%';
 		ui.storageFill.className = 'mf-bar-fill ' + (storageLow ? 'mf-bar-danger' : (usedStoragePct >= 80 ? 'mf-bar-warn' : 'mf-bar-down'));
 		var storageText = (usedStorageBytes != null && totalBytes)
-			? (formatUsedTotal(usedStorageBytes, totalBytes) + (storageLow ? ' (空间不足)' : ''))
-			: (availBytes != null ? ('剩余 ' + core.bytes(availBytes)) : '—');
+			? (formatUsedTotal(usedStorageBytes, totalBytes) + (storageLow ? ' (Alan Düşük)' : ''))
+			: (availBytes != null ? ('Boş ' + core.bytes(availBytes)) : '—');
 		setText(ui.storageValEl, storageText);
 		ui.storageValEl.className = 'mf-note mf-hw-right' + (storageLow ? ' is-warn' : '');
 		if (usedStorageBytes != null && totalBytes)
-			ui.storageValEl.title = '已用 ' + core.bytes(usedStorageBytes) + ' · 剩余 ' + core.bytes(availBytes) + ' · 总计 ' + core.bytes(totalBytes);
+			ui.storageValEl.title = 'Kullanılan ' + core.bytes(usedStorageBytes) + ' · Boş ' + core.bytes(availBytes) + ' · Toplam ' + core.bytes(totalBytes);
 
 		// Temperature display: 'grid' (default classic 2-col) or 'stack' (B-mode aligned with CPU/Mem/Storage)
 		var tempLayout = (s.settings && s.settings.temp_layout === 'stack') ? 'stack' : 'grid';
@@ -2897,15 +2861,15 @@ function mount(root, api) {
 			return gauge;
 		}
 		if (temps.cpu != null)
-			tempNodes.push(makeTempGauge('CPU', 'CPU 核心', temps.cpu, 'CPU 传感器温度（健康区间 < 62℃）'));
+			tempNodes.push(makeTempGauge('CPU', 'CPU Çekirdeği', temps.cpu, 'CPU sensör sıcaklığı (sağlıklı < 62℃)'));
 		if (temps.wifi != null) {
 			var wTip = (temps.wifi_details || []).map(function(d) {
 				return d.band + ': ' + d.temp + '℃';
 			}).join(' · ');
-			tempNodes.push(makeTempGauge('Wi-Fi', 'Wi-Fi 射频', temps.wifi, (wTip ? (wTip + ' · ') : '') + '无线射频芯片温度'));
+			tempNodes.push(makeTempGauge('Wi-Fi', 'Wi-Fi Radyo', temps.wifi, (wTip ? (wTip + ' · ') : '') + 'Kablosuz yonga sıcaklığı'));
 		}
 		if (!tempNodes.length)
-			tempNodes.push(el('span', 'mf-note', '此设备未提供温度'));
+			tempNodes.push(el('span', 'mf-note', 'Sıcaklık sensörü yok'));
 		ui.hwCard.classList.toggle('is-temp-stack', tempLayout === 'stack');
 		ui.tempGrid.className = 'mf-temp-grid' + (tempLayout === 'stack' ? ' is-stack' : (tempNodes.length <= 1 ? ' is-single' : ''));
 		ui.tempGrid.replaceChildren.apply(ui.tempGrid, tempNodes);
@@ -2924,19 +2888,19 @@ function mount(root, api) {
 			return tile;
 		}
 		var off = feat.offload || {};
-		var offLabelMap = { hw: '硬件加速', sfe: 'SFE 加速', sw: '软件卸载' };
-		var offText = off.enabled ? (offLabelMap[off.mode] || off.label || '已开启') : '已关闭';
+		var offLabelMap = { hw: 'Donanım', sfe: 'SFE', sw: 'Yazılım' };
+		var offText = off.enabled ? (offLabelMap[off.mode] || off.label || 'Açık') : 'Kapalı';
 		var offCls = !off.enabled ? 'is-off' : (off.mode === 'hw' ? 'is-on' : 'is-warn');
 		var cca = feat.congestion || {};
-		var ccaAlgo = cca.algo ? String(cca.algo).toUpperCase() : '未检测';
-		var ccaText = cca.enabled ? (ccaAlgo + ' 加速') : (ccaAlgo + ' 默认');
+		var ccaAlgo = cca.algo ? String(cca.algo).toUpperCase() : 'Yok';
+		var ccaText = cca.enabled ? (ccaAlgo + ' Etkin') : (ccaAlgo + ' Varsayılan');
 		var fc = feat.fullcone || {};
 		var fcOn = !!fc.enabled;
 
 		ui.featuresWrap.replaceChildren(
-			makeFeatTile('流量加速', offText, offCls, off.mode === 'hw' ? '已开启硬件流量加速（最佳性能）' : (off.enabled ? ('当前为' + (off.label || offText) + '（软件加速，未开启硬件加速）') : '未开启硬件加速、SFE 或软件流量卸载')),
-			makeFeatTile('拥塞控制', ccaText, cca.enabled ? 'is-on' : 'is-off', cca.enabled ? ('已启用 ' + ccaAlgo + ' TCP 拥塞控制算法') : ('当前使用内核默认算法 ' + ccaAlgo + '，未开启 BBR')),
-			makeFeatTile('FullCone NAT', fcOn ? '已开启' : '已关闭', fcOn ? 'is-on' : 'is-off', fcOn ? '全锥形 NAT 已开启' : '全锥形 NAT 当前已关闭')
+			makeFeatTile('Akış Hızlandırma', offText, offCls, off.mode === 'hw' ? 'Donanım akış aktarımı etkin (en iyi performans)' : (off.enabled ? ('Etkin mod: ' + (off.label || offText)) : 'Donanım, SFE veya yazılım akış aktarımı kapalı')),
+			makeFeatTile('Tıkanıklık Kontrolü', ccaText, cca.enabled ? 'is-on' : 'is-off', cca.enabled ? (ccaAlgo + ' TCP tıkanıklık kontrolü etkin') : ('Çekirdek varsayılanı ' + ccaAlgo + ' kullanılıyor')),
+			makeFeatTile('FullCone NAT', fcOn ? 'Açık' : 'Kapalı', fcOn ? 'is-on' : 'is-off', fcOn ? 'FullCone NAT etkin' : 'FullCone NAT kapalı')
 		);
 		ui.featuresWrap.style.display = '';
 
@@ -2964,7 +2928,7 @@ function mount(root, api) {
 			if (myEpoch !== settingsEpoch)
 				return;
 			if (!s || !s.board || !s.wan)
-				throw Error('数据接口不可用');
+				throw Error('Veri arabirimi kullanılamıyor');
 			errorText = '';
 			s._previous = last;
 			updateView(s);
@@ -2980,7 +2944,7 @@ function mount(root, api) {
 		} catch (e) {
 			if (myEpoch !== settingsEpoch)
 				return;
-			errorText = '数据更新失败：' + (e.message || e);
+			errorText = 'Veri güncellenemedi: ' + (e.message || e);
 			if (latest) {
 				updateView(latest);
 			} else {
@@ -2992,7 +2956,7 @@ function mount(root, api) {
 		}
 	}
 
-	root.appendChild(el('p', 'mf-note', '正在读取路由器数据…'));
+	root.appendChild(el('p', 'mf-note', 'Yönlendirici verileri okunuyor…'));
 	tick();
 	return cleanup;
 }

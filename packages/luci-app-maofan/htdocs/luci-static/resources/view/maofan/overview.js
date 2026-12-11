@@ -145,7 +145,7 @@ return view.extend({
 					opts.nav_layout === 'top' ? 'top' : 'side',
 					opts.temp_layout === 'stack' ? 'stack' : 'grid',
 					opts.brand_title != null ? String(opts.brand_title) : '',
-					opts.wallpaper_mode != null ? String(opts.wallpaper_mode) : 'bing',
+					opts.wallpaper_mode != null ? String(opts.wallpaper_mode) : 'gradient',
 					opts.update_check !== false
 				);
 			},
@@ -160,7 +160,7 @@ return view.extend({
 			},
 			upgradeStart: function(opts) {
 				opts = opts || {};
-				return upgradeStart(opts.use_mirror !== false, opts.target ? String(opts.target) : '');
+				return upgradeStart(false, opts.target ? String(opts.target) : '');
 			},
 			upgradeStatus: function() {
 				return upgradeStatus();
@@ -168,8 +168,8 @@ return view.extend({
 			nat: nat,
 			reboot: function() {
 				return new Promise(function(resolve, reject) {
-					ui.showModal('重启路由器', [
-						E('p', {}, '重启期间网络会暂时断开，确定继续吗？'),
+					ui.showModal('Yönlendiriciyi Yeniden Başlat', [
+						E('p', {}, 'Yeniden başlatma sırasında ağ bağlantısı geçici olarak kesilecektir. Devam edilsin mi?'),
 						E('div', { 'class': 'right' }, [
 							E('button', {
 								'class': 'btn',
@@ -177,7 +177,7 @@ return view.extend({
 									ui.hideModal();
 									resolve(false);
 								}
-							}, '取消'),
+							}, 'İptal'),
 							E('button', {
 								'class': 'btn cbi-button-negative',
 								'click': function() {
@@ -187,7 +187,7 @@ return view.extend({
 										resolve(true);
 									}, reject);
 								}
-							}, '确定重启')
+							}, 'Yeniden Başlat')
 						])
 					]);
 				});

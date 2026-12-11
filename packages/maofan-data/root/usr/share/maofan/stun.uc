@@ -15,7 +15,7 @@ try {
 }
 
 const c = cursor();
-const host = trim(c.get('maofan', 'main', 'stun_host') ?? '') || 'stun6.gou.fan';
+const host = trim(c.get('maofan', 'main', 'stun_host') ?? '') || 'stun.stunprotocol.org';
 const port = +(c.get('maofan', 'main', 'stun_port') ?? 3478) || 3478;
 const bus = connect();
 
@@ -74,34 +74,8 @@ function is_public4(ip) {
 	return true;
 }
 
-// Resolve STUN server domain via public DoH when upstream router hijacks port-53 DNS to Fake-IP.
+// External third-party DoH resolvers removed for privacy/security.
 function query_doh_a(domain) {
-	if (!match(domain, /^[A-Za-z0-9.-]{1,253}$/))
-		return null;
-	let has_curl = fs.access('/usr/bin/curl');
-	let has_fetch = fs.access('/bin/uclient-fetch');
-	if (!has_fetch && !has_curl)
-		return null;
-	for (let base in ['https://223.5.5.5/resolve?type=1&name=', 'https://1.12.12.12/resolve?type=1&name=']) {
-		let url = base + domain;
-		let cmd = has_curl
-			? ('/usr/bin/curl -4 -fsS --connect-timeout 2 --max-time 3 "' + url + '" 2>/dev/null')
-			: ('/bin/uclient-fetch -4 -qO- -T 3 "' + url + '" 2>/dev/null');
-		let p = fs.popen(cmd, 'r');
-		if (!p)
-			continue;
-		let out = p.read(16384) ?? '';
-		p.close();
-		if (!length(out))
-			continue;
-		try {
-			let data = json(out);
-			for (let ans in (data?.Answer ?? [])) {
-				if (ans?.type == 1 && is_public4(ans.data))
-					return ans.data;
-			}
-		} catch (e) {}
-	}
 	return null;
 }
 
@@ -262,9 +236,6 @@ function resolve_stun_ip(domain, p_port, wan_ip, wan_dev, wan_status) {
 	for (let d in (wan_status?.['dns-server'] ?? [])) {
 		if (is_public4(d)) push(candidates, d);
 	}
-	for (let d in ['223.5.5.5', '119.29.29.29']) {
-		if (!(d in candidates)) push(candidates, d);
-	}
 	for (let dns_ip in candidates) {
 		let resolved = query_dns_a_direct(domain, dns_ip, wan_ip, wan_dev);
 		if (resolved) return resolved;
@@ -337,14 +308,14 @@ function request(s, dest, change, match_mode, expect_addr) {
 
 function create_bound_socket(wan_ip, wan_dev) {
 	let s = sock.create(sock.AF_INET, sock.SOCK_DGRAM, 0);
-	if (!s) die('无法创建 UDP 套接字');
+	if (!s) die('UDP soketi oluşturulamadı');
 	if (!s.bind({ family: sock.AF_INET, address: wan_ip, port: 0 })) {
 		s.close();
-		die('无法绑定出口 IPv4');
+		die('Çıkış IPv4 adresine bağlanılamadı');
 	}
 	if (wan_dev && !s.setopt(sock.SOL_SOCKET, sock.SO_BINDTODEVICE, wan_dev)) {
 		s.close();
-		die('无法绑定出口网卡');
+		die('Çıkış ağ arabirimine bağlanılamadı');
 	}
 	return s;
 }
@@ -353,7 +324,7 @@ function probe_via_ucode(target_host, target_port, wan_ip, wan_dev, wan_status) 
 	let out = { server: target_host, port: target_port, type: 'unknown', note: null, error: null };
 	let resolved_ip = resolve_stun_ip(target_host, target_port, wan_ip, wan_dev, wan_status);
 	if (!resolved_ip) {
-		out.error = 'STUN 服务器 ' + target_host + ' 无可用 IPv4 解析';
+		out.error = 'STUN sunucusu (' + target_host + ') için IPv4 çözümlenemedi';
 		return out;
 	}
 	out.resolved_ip = resolved_ip;
@@ -366,42 +337,42 @@ function probe_via_ucode(target_host, target_port, wan_ip, wan_dev, wan_status) 
 		let dest = { family: sock.AF_INET, address: resolved_ip, port: target_port };
 		let first = request(s_a, dest, 0, 0, dest);
 		if (!first)
-			die('STUN 服务器无响应或返回不兼容');
+			die('STUN sunucusu yanıt vermiyor veya uyumsuz');
 
 		out.public_ip = first.mapped.address;
 		out.public_port = first.mapped.port;
 
 		if (first.mapped.address == wan_ip && first.mapped.port == s_a.sockname().port) {
 			out.type = 'open';
-			out.note = '本次 UDP 探测未观察到地址或端口转换';
+			out.note = 'Bu UDP testinde adres veya port çevirisi gözlenmedi';
 		} else if (first.other && first.other.address != dest.address && first.other.port != dest.port) {
 			let second = request(s_a, first.other, 0, 0, first.other);
 			s_a.close();
 			s_a = null;
 			if (!second) {
-				out.note = '已获取公网 IPv4；服务器备用地址无响应，无法完成 NAT 细分';
+				out.note = 'Genel IPv4 alındı; yedek STUN adresi yanıt vermediği için NAT türü ayrıntılanamadı';
 			} else if (second.mapped.address != first.mapped.address || second.mapped.port != first.mapped.port) {
 				out.type = 'symmetric';
-				out.note = 'NAT4（对称形）：访问不同目标的 UDP 公网映射不同';
+				out.note = 'NAT4 (Simetrik): Farklı hedeflere UDP genel eşlemesi değişiyor';
 			} else {
 				// Socket B: Fresh UDP port for Filtering Test (never touched OTHER-ADDRESS)
 				s_b = create_bound_socket(wan_ip, wan_dev);
 				let b1 = request(s_b, dest, 0, 0, dest);
 				if (!b1)
-					die('过滤探测握手失败');
+					die('Filtreleme testi el sıkışması başarısız');
 				if (request(s_b, dest, 6, 1, dest)) {
 					out.type = 'full-cone';
-					out.note = 'NAT1（全锥形）：映射一致，允许任意外部主机主动回连';
+					out.note = 'NAT1 (Full Cone): Eşleme sabit, herhangi bir dış IP geri bağlantı kurabilir';
 				} else if (request(s_b, dest, 2, 2, dest)) {
 					out.type = 'restricted';
-					out.note = 'NAT2（受限锥形）：映射一致，同 IP 换端口可回连';
+					out.note = 'NAT2 (Restricted Cone): Eşleme sabit, aynı IP farklı porttan erişebilir';
 				} else {
 					out.type = 'port-restricted';
-					out.note = 'NAT3（端口受限锥形）：映射一致，仅原 IP 与原端口可回连';
+					out.note = 'NAT3 (Port-Restricted Cone): Eşleme sabit, yalnızca aynı IP ve port geri bağlanabilir';
 				}
 			}
 		} else {
-			out.note = '已获取公网 IPv4；服务器未返回完整探测所需的替代地址';
+			out.note = 'Genel IPv4 alındı; sunucu tam test için alternatif adres döndürmedi';
 		}
 	} catch (e) {
 		out.error = '' + e;
@@ -420,16 +391,16 @@ function probe_single_wan(w, candidates, has_bin, prev_entry) {
 		wan_ip: w?.ip ?? null,
 		device: w?.device ?? null,
 		type: 'unknown',
-		note: '无法完整判定 NAT 类型'
+		note: 'NAT türü belirlenemedi'
 	};
 	try {
 		if (!w?.up || !res.wan_ip)
-			die('上联接口没有可用 IPv4');
+			die('Üst bağlantıda kullanılabilir IPv4 yok');
 
 		if (!has_bin && !sock) {
 			if (sock_err)
 				res.socket_error = sock_err;
-			die('缺少 maofan-stun 工具或 ucode-mod-socket，请运行一键安装脚本升级或点击「测 NAT ↗」');
+			die('maofan-stun veya ucode-mod-socket bulunamadı');
 		}
 
 		let partial = null;
@@ -447,7 +418,7 @@ function probe_single_wan(w, candidates, has_bin, prev_entry) {
 				used_method = 'ucode-stun';
 			}
 			if (!r) {
-				last_err = 'STUN 探测进程无输出';
+				last_err = 'STUN testi çıktı üretmedi';
 				continue;
 			}
 			if (r.type && r.type != 'unknown') {
@@ -476,9 +447,9 @@ function probe_single_wan(w, candidates, has_bin, prev_entry) {
 				res.public_ip = partial.public_ip;
 				res.public_port = partial.public_port;
 				res.method = partial.method;
-				res.note = partial.note ?? '已获取公网 IPv4，但无法完成 NAT 类型细分';
+				res.note = partial.note ?? 'Genel IPv4 alındı ancak NAT türü ayrıntılanamadı';
 			} else {
-				die(last_err ?? 'STUN 服务器无响应或返回不兼容');
+				die(last_err ?? 'STUN sunucusu yanıt vermiyor veya uyumsuz');
 			}
 		}
 	} catch (e) {
@@ -506,19 +477,8 @@ if (prev_raw) {
 
 let has_bin = fs.access(STUN_BIN, 'x');
 
-// Primary: user-configured / stun6.gou.fan:3478; single domestic backup: stun.miwifi.com:3478
+// Only use configured STUN server (default: stun.stunprotocol.org:3478)
 let candidates = [[host, port]];
-for (let b in [['stun6.gou.fan', 3478], ['stun.miwifi.com', 3478]]) {
-	let dup = false;
-	for (let ex in candidates) {
-		if (lc(ex[0]) == lc(b[0]) && ex[1] == b[1]) {
-			dup = true;
-			break;
-		}
-	}
-	if (!dup)
-		push(candidates, b);
-}
 
 let wans_result = {};
 let all_preserved = true;

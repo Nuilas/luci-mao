@@ -64,7 +64,7 @@ if (action == 'status') {
 		let lpid = trim(fs.readfile(LOCK_PID_FILE) ?? '') || ('' + (st.pid ?? ''));
 		if (!pid_alive(lpid)) {
 			st.state = 'error';
-			st.message = '升级进程已意外中止，请查看日志或改用 SSH 命令升级';
+			st.message = 'Güncelleme işlemi beklenmedik şekilde durdu; günlüğü kontrol edin veya SSH ile güncelleyin';
 		}
 	}
 	st.ok = true;
@@ -83,18 +83,17 @@ if (action == 'start') {
 	} catch (e) {}
 
 	if (!fs.access(UPGRADE_BIN, 'x'))
-		reply({ ok: false, error: '未找到升级脚本 /usr/libexec/maofan-upgrade.sh' });
+		reply({ ok: false, error: 'Güncelleme betiği bulunamadı: /usr/libexec/maofan-upgrade.sh' });
 
 	let existing_pid = trim(fs.readfile(LOCK_PID_FILE) ?? '');
 	if (length(existing_pid) && pid_alive(existing_pid))
-		reply({ ok: true, started: false, running: true, message: '升级任务正在进行中' });
+		reply({ ok: true, started: false, running: true, message: 'Güncelleme işlemi zaten sürüyor' });
 
-	let use_mirror = (req.use_mirror !== false);
 	let target = (type(req.target) == 'string') ? trim(replace(req.target, /^[vV]/, '')) : '';
 	if (length(target) && !match(target, /^[0-9]+\.[0-9]+\.[0-9]+$/))
-		reply({ ok: false, error: '目标版本号格式不正确' });
+		reply({ ok: false, error: 'Hedef sürüm biçimi geçersiz' });
 
-	let args = use_mirror ? '--mirror' : '--direct';
+	let args = '--direct';
 	if (length(target))
 		args += " --target '" + target + "'";
 
@@ -106,14 +105,14 @@ if (action == 'start') {
 	let cmd = launcher + UPGRADE_BIN + ' ' + args + ' </dev/null >/dev/null 2>&1 &';
 	let rc = system(cmd);
 	if (rc != 0)
-		reply({ ok: false, error: '启动后台升级进程失败' });
+		reply({ ok: false, error: 'Arka plan güncelleme işlemi başlatılamadı' });
 
 	reply({
 		ok: true,
 		started: true,
-		use_mirror: use_mirror,
+		use_mirror: false,
 		target: length(target) ? target : null
 	});
 }
 
-reply({ ok: false, error: '未知操作' });
+reply({ ok: false, error: 'Bilinmeyen işlem' });

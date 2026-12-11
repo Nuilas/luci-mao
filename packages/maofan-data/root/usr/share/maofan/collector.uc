@@ -36,9 +36,9 @@ signal('SIGTERM', () => { running = false; });
 signal('SIGINT', () => { running = false; });
 
 const cfg = cursor();
-let stun_host = cfg.get('maofan', 'main', 'stun_host') ?? 'stun6.gou.fan';
-let auto_nat = (cfg.get('maofan', 'main', 'auto_nat') ?? '1') != '0';
-let wallpaper_mode = lc(trim(cfg.get('maofan', 'main', 'wallpaper_mode') ?? 'bing'));
+let stun_host = cfg.get('maofan', 'main', 'stun_host') ?? 'stun.stunprotocol.org';
+let auto_nat = (cfg.get('maofan', 'main', 'auto_nat') ?? '0') == '1';
+let wallpaper_mode = lc(trim(cfg.get('maofan', 'main', 'wallpaper_mode') ?? 'gradient'));
 let wifi_query_mode = lc(trim('' + (cfg.get('maofan', 'main', 'wifi_query') ?? 'auto')));
 
 let interval = +(cfg.get('maofan', 'main', 'interval') ?? 3);
@@ -509,7 +509,7 @@ function poll_known_clients(now_ts) {
 			continue;
 		let access = wifi_band[mac]
 			? ('Wi-Fi · ' + wifi_band[mac])
-			: ((prev.access && index(prev.access, 'Wi-Fi') < 0) ? prev.access : '有线');
+			: ((prev.access && index(prev.access, 'Wi-Fi') < 0) ? prev.access : 'Kablolu');
 		known_clients[mac] = {
 			name: hname,
 			ip: ip,
@@ -1013,25 +1013,8 @@ while (running) {
 	// 4. Low-frequency per-WAN gateway ICMP latency probe (every 15s, backs off if unreachable)
 	probe_all_gateways(mono, wan_info);
 
-	// 5. Auto NAT & public IPv4 refresh (on boot, WAN IP change, or before 12h expiry)
+	// 5. Auto NAT & public IPv4 refresh (disabled by default; runs only when auto_nat=1)
 	maybe_trigger_nat(now, mono, wan_info);
-
-	// 6. Refresh Bing daily wallpaper URL cache in RAM (every 6h, non-blocking)
-	if (wallpaper_mode == 'bing' && wan_info.any_up && mono != null && (mono - last_wp_attempt_mono) >= WALLPAPER_RETRY_COOLDOWN && !fs.access(WALLPAPER_LOCK)) {
-		let wp_need = true;
-		let wp_raw = fs.readfile(WALLPAPER_PATH);
-		if (wp_raw) {
-			try {
-				let wp = json(wp_raw);
-				if (type(wp?.items) == 'array' && length(wp.items) > 0 && (now - (wp.updated ?? 0)) < WALLPAPER_REFRESH_INTERVAL)
-					wp_need = false;
-			} catch (e) {}
-		}
-		if (wp_need) {
-			last_wp_attempt_mono = mono;
-			system("if mkdir '" + WALLPAPER_LOCK + "' 2>/dev/null; then ( trap 'rmdir \"" + WALLPAPER_LOCK + "\" 2>/dev/null' EXIT; /usr/libexec/maofan-run wallpapers ) </dev/null >/dev/null 2>&1 & fi");
-		}
-	}
 
 	write_history(now, mono, primary?.name);
 	sleep_interruptible(interval);

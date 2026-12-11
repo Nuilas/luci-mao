@@ -1,6 +1,6 @@
 {
 	"admin/dashboard": {
-		"title": "主页",
+		"title": "Ana Sayfa",
 		"order": 1,
 		"action": {
 			"type": "view",

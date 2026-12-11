@@ -24,24 +24,24 @@ assert.equal(
 	core.ipStatus({ ...wan, ip: '192.168.1.1' }, { ...nat, wan_ip: '192.168.1.1', public_ip: '192.168.1.1' }, 110).kind,
 	'muted'
 );
-assert.equal(core.ipStatus({ role: 'lan', up: false }, null, 110).text, 'LAN IPv4 未连接');
+assert.equal(core.ipStatus({ role: 'lan', up: false }, null, 110).text, 'LAN IPv4 bağlı değil');
 
-// Uplink role labels: default WAN, LAN bypass router (旁路由), LAN without gateway
+// Uplink role labels: default WAN, LAN bypass router, LAN without gateway
 assert.deepEqual(
 	((u) => ({ role: u.role, bypass: u.bypass, status: u.status, rxNote: u.rxNote, ipLabel: u.ipLabel }))(core.uplink(wan)),
-	{ role: 'wan', bypass: false, status: '网络正常', rxNote: 'WAN 实际接收速率', ipLabel: 'WAN IPv4' }
+	{ role: 'wan', bypass: false, status: 'Ağ Normal', rxNote: 'WAN indirme hızı', ipLabel: 'WAN IPv4' }
 );
-assert.equal(core.uplink({ up: false }).status, 'WAN 未连接');
+assert.equal(core.uplink({ up: false }).status, 'WAN Bağlı Değil');
 const bypass = core.uplink({ role: 'lan', bypass: true, up: true, ip: '192.168.1.2' });
-assert.equal(bypass.status, '旁路由 · 已联网');
-assert.equal(bypass.rxNote, 'LAN 实际接收速率');
-assert.equal(bypass.txNote, 'LAN 实际发送速率');
+assert.equal(bypass.status, 'Yan Yönlendirici · Çevrimiçi');
+assert.equal(bypass.rxNote, 'LAN indirme hızı');
+assert.equal(bypass.txNote, 'LAN yükleme hızı');
 assert.equal(bypass.ipLabel, 'LAN IPv4');
-assert.equal(bypass.proto, '旁路由');
-assert.equal(bypass.natTitle, '上游 NAT');
-assert.equal(bypass.natNote, '上游');
-assert.equal(core.uplink({ role: 'lan', up: true }).status, 'LAN 已连接');
-assert.equal(core.uplink({ role: 'lan', up: false }).status, 'LAN 未连接');
+assert.equal(bypass.proto, 'Yan Yönlendirici');
+assert.equal(bypass.natTitle, 'Üst NAT');
+assert.equal(bypass.natNote, 'Üst Ağ');
+assert.equal(core.uplink({ role: 'lan', up: true }).status, 'LAN Bağlı');
+assert.equal(core.uplink({ role: 'lan', up: false }).status, 'LAN Bağlı Değil');
 
 assert.equal(core.delta(10, 20, 3), null);
 assert.equal(core.delta(20, 10, 0), null);

@@ -269,7 +269,7 @@ for (let line in split(raw_ct, '\n')) {
 	}
 	let is_router = !dev && (router_ips[src_canon] || router_ips[dst_canon]);
 	let dev_key = is_router ? '__router__' : (dev ? dev.mac : owner_ip);
-	let dev_name = is_router ? '路由器自身' : (dev ? dev.name : owner_ip);
+	let dev_name = is_router ? 'Yönlendirici' : (dev ? dev.name : owner_ip);
 	let dev_icon = is_router ? 'router' : (dev ? dev.icon : null);
 	let dev_mac = dev ? dev.mac : null;
 

@@ -1,3 +1,11 @@
+luci-mao (MaoFan Türkçe & Güvenlik Sertleştirmeli Sürüm)
+Derivative work based on huladabang/luci-theme-maofan (Apache-2.0).
+Modified by Nuilas (2026):
+- Full Turkish localization across LuCI theme, dashboard, backend ucode scripts, and installer.
+- Removed third-party update mirrors, external wallpaper scraping, hardcoded third-party DNS/STUN endpoints, and automatic background STUN probing.
+- Enforced direct GitHub Releases updates with mandatory SHA-256 verification.
+
+Upstream notices:
 Maofan OpenWrt theme development preview
 Includes OpenWrt LuCI Bootstrap templates and CSS (Apache-2.0).
 Copyright 2008 Steven Barth <steven@midlink.org>

@@ -302,14 +302,9 @@ static int resolve_host(const char *host, const char *forced_ip,
 		freeaddrinfo(res);
 	}
 
-	/* 2. Bypass Fake-IP via direct WAN UDP DNS queries */
-	const char *defaults[2] = { "223.5.5.5", "119.29.29.29" };
+	/* 2. Fallback to WAN-configured DNS servers (no hardcoded third-party DNS) */
 	for (int i = 0; i < dns_cnt; i++) {
 		if (query_dns_a_direct(host, dns_list[i], wan_ip, wan_dev, timeout_ms, out_ip))
-			return 1;
-	}
-	for (int i = 0; i < 2; i++) {
-		if (query_dns_a_direct(host, defaults[i], wan_ip, wan_dev, timeout_ms, out_ip))
 			return 1;
 	}
 
@@ -456,7 +451,7 @@ static void print_result(int ok, const char *server, uint16_t port,
 }
 
 int main(int argc, char **argv) {
-	const char *host = "stun6.gou.fan";
+	const char *host = "stun.stunprotocol.org";
 	uint16_t port = 3478;
 	const char *forced_ip = NULL;
 	const char *wan_ip = NULL;
@@ -493,7 +488,7 @@ int main(int argc, char **argv) {
 	uint32_t ip1 = 0;
 	if (!resolve_host(host, forced_ip, wan_ip, wan_dev, dns_list, dns_cnt, timeout_ms, &ip1)) {
 		print_result(0, host, port, NULL, NULL, 0, "unknown", "dns_failed",
-		             "STUN 服务器无可用 IPv4 解析", "STUN 服务器无可用 IPv4 解析");
+		             "STUN sunucusu için IPv4 çözümlenemedi", "STUN sunucusu için IPv4 çözümlenemedi");
 		return 1;
 	}
 	char ip1_str[INET_ADDRSTRLEN];
@@ -504,7 +499,7 @@ int main(int argc, char **argv) {
 	int fd_a = create_bound_udp(wan_ip, wan_dev, &local_port_a);
 	if (fd_a < 0) {
 		print_result(0, host, port, ip1_str, NULL, 0, "unknown", "bind_failed",
-		             "无法绑定 WAN 出口 UDP 套接字", "无法绑定 WAN 出口 UDP 套接字");
+		             "WAN çıkış UDP soketi bağlanamadı", "WAN çıkış UDP soketi bağlanamadı");
 		return 1;
 	}
 
@@ -512,7 +507,7 @@ int main(int argc, char **argv) {
 	if (!stun_request(fd_a, ip1, port, 0, 0, ip1, port, timeout_ms, &r1)) {
 		close(fd_a);
 		print_result(0, host, port, ip1_str, NULL, 0, "unknown", "timeout",
-		             "STUN 服务器无响应或返回不兼容", "STUN 服务器无响应或返回不兼容");
+		             "STUN sunucusu yanıt vermiyor veya uyumsuz", "STUN sunucusu yanıt vermiyor veya uyumsuz");
 		return 1;
 	}
 
@@ -525,15 +520,15 @@ int main(int argc, char **argv) {
 	    r1.mapped.ip == wan_in.s_addr && r1.mapped.port == local_port_a) {
 		close(fd_a);
 		print_result(1, host, port, ip1_str, pub_str, r1.mapped.port, "open", "ok",
-		             "本次 UDP 探测未观察到地址或端口转换", NULL);
+		             "Bu UDP testinde adres veya port çevirisi gözlenmedi", NULL);
 		return 0;
 	}
 
 	if (!r1.other.valid || r1.other.ip == ip1 || r1.other.port == port) {
 		close(fd_a);
 		print_result(0, host, port, ip1_str, pub_str, r1.mapped.port, "unknown", "no_other",
-		             "已获取公网 IPv4；服务器未返回完整探测所需的替代地址",
-		             "服务器未返回 OTHER-ADDRESS/CHANGED-ADDRESS");
+		             "Genel IPv4 alındı; sunucu tam test için alternatif adres döndürmedi",
+		             "Sunucu OTHER-ADDRESS/CHANGED-ADDRESS döndürmedi");
 		return 0;
 	}
 
@@ -545,14 +540,14 @@ int main(int argc, char **argv) {
 
 	if (!got_r2) {
 		print_result(0, host, port, ip1_str, pub_str, r1.mapped.port, "unknown", "other_timeout",
-		             "已获取公网 IPv4；服务器备用地址无响应，无法完成 NAT 细分",
-		             "STUN 备用地址无响应");
+		             "Genel IPv4 alındı; yedek STUN adresi yanıt vermediği için NAT türü ayrıntılanamadı",
+		             "STUN yedek adresi yanıt vermedi");
 		return 0;
 	}
 
 	if (r2.mapped.ip != r1.mapped.ip || r2.mapped.port != r1.mapped.port) {
 		print_result(1, host, port, ip1_str, pub_str, r1.mapped.port, "symmetric", "ok",
-		             "NAT4（对称形）：访问不同目标的 UDP 公网映射不同", NULL);
+		             "NAT4 (Simetrik): Farklı hedeflere UDP genel eşlemesi değişiyor", NULL);
 		return 0;
 	}
 
@@ -560,7 +555,7 @@ int main(int argc, char **argv) {
 	int fd_b = create_bound_udp(wan_ip, wan_dev, NULL);
 	if (fd_b < 0) {
 		print_result(0, host, port, ip1_str, pub_str, r1.mapped.port, "unknown", "bind_failed",
-		             "无法创建过滤行为探测套接字", "无法创建过滤行为探测套接字");
+		             "Filtreleme testi soketi oluşturulamadı", "Filtreleme testi soketi oluşturulamadı");
 		return 1;
 	}
 
@@ -569,7 +564,7 @@ int main(int argc, char **argv) {
 	if (!stun_request(fd_b, ip1, port, 0, 0, ip1, port, timeout_ms, &rb)) {
 		close(fd_b);
 		print_result(0, host, port, ip1_str, pub_str, r1.mapped.port, "unknown", "timeout",
-		             "过滤探测握手失败", "过滤探测握手失败");
+		             "Filtreleme testi el sıkışması başarısız", "Filtreleme testi el sıkışması başarısız");
 		return 1;
 	}
 
@@ -578,7 +573,7 @@ int main(int argc, char **argv) {
 	if (stun_request(fd_b, ip1, port, 0x06, 1, ip1, port, timeout_ms, &rc)) {
 		close(fd_b);
 		print_result(1, host, port, ip1_str, pub_str, r1.mapped.port, "full-cone", "ok",
-		             "NAT1（全锥形）：映射一致，允许任意外部主机主动回连", NULL);
+		             "NAT1 (Full Cone): Eşleme sabit, herhangi bir dış IP geri bağlantı kurabilir", NULL);
 		return 0;
 	}
 
@@ -586,12 +581,12 @@ int main(int argc, char **argv) {
 	if (stun_request(fd_b, ip1, port, 0x02, 2, ip1, port, timeout_ms, &rc)) {
 		close(fd_b);
 		print_result(1, host, port, ip1_str, pub_str, r1.mapped.port, "restricted", "ok",
-		             "NAT2（受限锥形）：映射一致，同 IP 换端口可回连", NULL);
+		             "NAT2 (Restricted Cone): Eşleme sabit, aynı IP farklı porttan erişebilir", NULL);
 		return 0;
 	}
 
 	close(fd_b);
 	print_result(1, host, port, ip1_str, pub_str, r1.mapped.port, "port-restricted", "ok",
-	             "NAT3（端口受限锥形）：映射一致，仅原 IP 与原端口可回连", NULL);
+	             "NAT3 (Port-Restricted Cone): Eşleme sabit, yalnızca aynı IP ve port geri bağlanabilir", NULL);
 	return 0;
 }

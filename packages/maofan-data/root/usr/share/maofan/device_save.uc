@@ -41,13 +41,13 @@ try {
 } catch (e) {}
 
 if (type(req) != 'object' || type(req.mac) != 'string') {
-	print({ ok: false, error: '缺少有效的 MAC 地址' }, '\n');
+	print({ ok: false, error: 'Geçerli bir MAC adresi gerekli' }, '\n');
 	exit(0);
 }
 
 let mac = lc(trim(req.mac));
 if (!match(mac, /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/)) {
-	print({ ok: false, error: 'MAC 地址格式不正确' }, '\n');
+	print({ ok: false, error: 'MAC adresi biçimi geçersiz' }, '\n');
 	exit(0);
 }
 
@@ -89,7 +89,7 @@ if (!length(name) && !has_icon && !has_access) {
 }
 
 if (!cfg.commit('maofan')) {
-	print({ ok: false, error: '保存配置失败' }, '\n');
+	print({ ok: false, error: 'Ayarlar kaydedilemedi' }, '\n');
 	exit(0);
 }
 

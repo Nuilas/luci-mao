@@ -70,7 +70,7 @@ for pkg, deps in DEPS.items():
 			continue
 		for f in sorted(base.rglob('*')):
 			if f.is_file():
-				path = prefix + str(f.relative_to(base))
+				path = prefix + f.relative_to(base).as_posix()
 				mode = 0o755 if is_executable(path) else 0o644
 				files.append(('./' + path, f.read_bytes(), mode))
 
