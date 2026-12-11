@@ -3,7 +3,7 @@
 'require maofan.core as core';
 'require maofan.overlays as overlays';
 
-var VERSION = '1.4.0';
+var VERSION = '1.4.1';
 var SVG_NS = 'http://www.w3.org/2000/svg';
 var DEFAULT_VISIBLE_DEVICES = 6;
 
@@ -1609,13 +1609,11 @@ function mount(root, api) {
 					updateView(latest);
 			}
 		}, 'mf-btn mf-primary mf-reboot-btn', 'reboot');
-		var top = add(el('div', 'mf-top'), [topLeft, rebootBtn]);
-
-		// Status banner
+		// Inline status strip (centered inside top bar)
 		var statusDot = el('span', 'mf-pulse-dot');
-		var statusWanText = el('strong', '', 'Ağ denetleniyor');
-		var statusDevText = el('span', '', '0 cihaz bulundu');
-		var statusUptimeText = el('span', '', 'Çalışma süresi —');
+		var statusWanText = el('strong', 'mf-status-state', 'Ağ denetleniyor');
+		var statusDevText = el('span', '', '0 cihaz');
+		var statusUptimeText = el('span', '', 'Çalışma: —');
 		var statusEl = add(el('div', 'mf-status'), [
 			add(el('span', 'mf-status-item'), [statusDot, statusWanText]),
 			el('span', 'mf-status-sep', ''),
@@ -1623,6 +1621,8 @@ function mount(root, api) {
 			el('span', 'mf-status-sep', ''),
 			add(el('span', 'mf-status-item'), [icon('clock', 'mf-status-ico'), statusUptimeText])
 		]);
+
+		var top = add(el('div', 'mf-top'), [topLeft, statusEl, rebootBtn]);
 
 		var errorEl = el('div', 'mf-notice warn', '');
 		errorEl.style.display = 'none';
@@ -1985,7 +1985,7 @@ function mount(root, api) {
 			rightBottomCol
 		]);
 
-		add(root, [top, statusEl, errorEl, metrics, rowMid, rowBottom, portsCard]);
+		add(root, [top, errorEl, metrics, rowMid, rowBottom, portsCard]);
 
 		var overlayHelpers = {
 			icon: icon,
