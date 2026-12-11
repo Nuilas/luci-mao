@@ -61,7 +61,7 @@
 				} catch (e) {}
 			})();
 		</script>
-		<link rel="stylesheet" href="{{ media }}/login.css?v=1.6.5-1">
+		<link rel="stylesheet" href="{{ media }}/login.css?v=1.6.6-1">
 	</head>
 	<body class="mf-login-body" data-gradient="0">
 		<div class="mf-login-bg" aria-hidden="true">

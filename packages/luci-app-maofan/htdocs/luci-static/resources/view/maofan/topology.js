@@ -633,11 +633,39 @@ return view.extend({
 			]);
 			card.appendChild(head);
 
-			if (ap.online && (ap.radios || []).length) {
+			var apWired = ap.wired_clients || [];
+			if (ap.online && ((ap.radios || []).length || apWired.length)) {
 				var body = el('div', 'mf-tp-branch-body');
-				ap.radios.forEach(function(r, idx) {
+				(ap.radios || []).forEach(function(r, idx) {
 					body.appendChild(renderRadioSection(r, ap.ip + '|' + idx));
 				});
+				if (apWired.length) {
+					var wSec = el('div', 'mf-tp-radio');
+					wSec.appendChild(add(el('div', 'mf-tp-radio-head'), [
+						el('span', 'mf-tp-band is-wired', 'Kablolu LAN'),
+						el('span', 'mf-tp-radio-meta', 'Ethernet portları'),
+						el('span', 'mf-tp-radio-cnt', apWired.length + ' cihaz')
+					]));
+					var wList = el('div', 'mf-tp-client-list is-wired-list');
+					apWired.forEach(function(c) {
+						var rateTxt = (c.rx != null || c.tx != null)
+							? ('↓ ' + core.rate(c.rx || 0) + ' · ↑ ' + core.rate(c.tx || 0))
+							: '';
+						wList.appendChild(add(el('div', 'mf-tp-client-line'), [
+							add(el('div', 'mf-tp-client-left'), [
+								c.port ? el('span', 'mf-tp-pill is-link', c.port) : null,
+								el('span', 'mf-tp-client-name', c.name || c.mac),
+								c.blocked ? el('span', 'mf-tp-blk', 'İnternet Kesik') : null,
+								el('span', 'mf-tp-client-ip', c.ip || c.mac)
+							]),
+							add(el('div', 'mf-tp-client-right'), [
+								rateTxt ? el('span', 'mf-tp-client-rate', rateTxt) : null
+							])
+						]));
+					});
+					wSec.appendChild(wList);
+					body.appendChild(wSec);
+				}
 				card.appendChild(body);
 			} else if (ap.online) {
 				card.appendChild(el('div', 'mf-tp-empty-sub', 'Etkin Wi-Fi radyosu bulunamadı'));
