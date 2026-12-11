@@ -1655,7 +1655,7 @@ function createDeviceDrawer(hostRoot, api, helpers, callbacks) {
 		toggleEdit(false);
 		toggleStaticPanel(false);
 		showBlockMsg('');
-		blockModeSelect.value = (item.client && item.client.block_mode === 'ip') ? 'ip' : 'mac';
+		blockModeSelect.value = (item.client && (item.client.block_mode === 'ip' || (!item.client.blocked && item.client.relayed))) ? 'ip' : 'mac';
 		render(item);
 		isOpen = true;
 		backdrop.style.display = 'flex';

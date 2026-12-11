@@ -155,13 +155,50 @@ function is_link_local6(addr) {
 let daily_raw = parse(fs.readfile('/tmp/maofan-daily.json')) ?? parse(fs.readfile('/etc/maofan/daily-stats.json'));
 let known_map = (type(daily_raw?.known_clients) == 'object') ? daily_raw.known_clients : {};
 
+// Load DHCP leases & static host bindings first so relayd pseudo-bridge
+// neighbor entries (multiple IPs sharing one bridge MAC) can be resolved
+// back to each client's real MAC & hostname from DHCP/static leases.
+let dhcp_leases_map = {};
+let dhcp_by_ip = {};
+for (let lease in (call('luci-rpc', 'getDHCPLeases').dhcp_leases ?? [])) {
+	if (lease?.macaddr) {
+		let lmac = lc(lease.macaddr);
+		dhcp_leases_map[lmac] = lease;
+		if (type(lease.ipaddr) == 'string' && is_ipv4(lease.ipaddr))
+			dhcp_by_ip[lease.ipaddr] = { mac: lmac, hostname: lease.hostname ?? null };
+	}
+}
+
+let static_hosts = {};
+let static_by_ip = {};
+cfg.foreach('dhcp', 'host', (s) => {
+	let macs = type(s.mac) == 'array' ? s.mac : (type(s.mac) == 'string' ? split(trim(s.mac), /\s+/) : []);
+	let sip = (type(s.ip) == 'string' && length(trim(s.ip))) ? trim(s.ip) : null;
+	let sname = (type(s.name) == 'string' && length(trim(s.name))) ? trim(s.name) : null;
+	for (let m in macs) {
+		let smac = lc(m);
+		static_hosts[smac] = { ip: sip, name: sname };
+		if (sip && is_ipv4(sip) && !static_by_ip[sip])
+			static_by_ip[sip] = { mac: smac, name: sname };
+	}
+});
+
 let neigh_clients = {};
 for (let line in split(command('ip neigh show 2>/dev/null'), '\n')) {
 	let m = match(line, /^([0-9a-fA-F:.]+) dev ([A-Za-z0-9_.:-]+).*lladdr ([0-9a-fA-F:]{17}).* (REACHABLE|STALE|DELAY|PROBE|PERMANENT)/);
 	if (!m || m[2] != lan.l3_device)
 		continue;
 	let addr = m[1];
-	let mac = lc(m[3]);
+	let raw_mac = lc(m[3]);
+	let mac = raw_mac;
+	let is_relayed = false;
+	if (is_ipv4(addr)) {
+		let real_mac = dhcp_by_ip[addr]?.mac ?? static_by_ip[addr]?.mac ?? null;
+		if (real_mac && real_mac != raw_mac) {
+			mac = real_mac;
+			is_relayed = true;
+		}
+	}
 	let state = m[4];
 	let rank = STATE_RANK[state] ?? 0;
 	let is_active = (state == 'REACHABLE' || state == 'DELAY' || state == 'PROBE' || state == 'PERMANENT');
@@ -171,11 +208,12 @@ for (let line in split(command('ip neigh show 2>/dev/null'), '\n')) {
 	if (!entry) {
 		entry = {
 			mac,
-			name: names[mac]?.name ?? mac,
+			name: names[mac]?.name ?? dhcp_leases_map[mac]?.hostname ?? static_hosts[mac]?.name ?? mac,
 			ip: null,
 			ipv6: null,
 			device: m[2],
 			state: state,
+			relayed: is_relayed,
 			_rank: rank,
 			_v4rank: -1,
 			_v6rank: -1,
@@ -184,6 +222,8 @@ for (let line in split(command('ip neigh show 2>/dev/null'), '\n')) {
 			_v6_active: false
 		};
 		neigh_clients[mac] = entry;
+	} else if (is_relayed) {
+		entry.relayed = true;
 	}
 
 	if (rank > entry._rank) {
@@ -244,22 +284,7 @@ cfg.foreach('maofan', 'blocked', (s) => {
 	}
 });
 
-// Load DHCP leases & static host bindings
-let dhcp_leases_map = {};
-for (let lease in (call('luci-rpc', 'getDHCPLeases').dhcp_leases ?? [])) {
-	if (lease?.macaddr)
-		dhcp_leases_map[lc(lease.macaddr)] = lease;
-}
-
-let static_hosts = {};
-cfg.foreach('dhcp', 'host', (s) => {
-	let macs = type(s.mac) == 'array' ? s.mac : (type(s.mac) == 'string' ? split(trim(s.mac), /\s+/) : []);
-	for (let m in macs)
-		static_hosts[lc(m)] = {
-			ip: (type(s.ip) == 'string' && length(trim(s.ip))) ? trim(s.ip) : null,
-			name: (type(s.name) == 'string' && length(trim(s.name))) ? trim(s.name) : null
-		};
-});
+// (dhcp_leases_map & static_hosts loaded above for relayd IP->MAC resolution)
 
 function detect_wifi_gen(sta) {
 	let rx = sta?.rx ?? {}, tx = sta?.tx ?? {};
@@ -554,6 +579,7 @@ for (let mac, client in online_map) {
 		wireless: w,
 		dhcp_expires: lease?.expires ?? null,
 		dhcp_static: !!static_hosts[mac],
+		relayed: !!client.relayed,
 		blocked: !!blocked_devices[mac],
 		block_mode: blocked_devices[mac]?.mode ?? null,
 		block_ip: blocked_devices[mac]?.ip ?? null,
@@ -1072,6 +1098,7 @@ for (let mac in keys(offline_candidates)) {
 		wireless: null,
 		dhcp_expires: lease?.expires ?? null,
 		dhcp_static: !!static_hosts[mac],
+		relayed: !!client.relayed,
 		blocked: !!blocked_devices[mac],
 		block_mode: blocked_devices[mac]?.mode ?? null,
 		block_ip: blocked_devices[mac]?.ip ?? null,
