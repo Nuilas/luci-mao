@@ -123,7 +123,7 @@ function sync_nft(cfg, flush_offload) {
 	let lan = get_lan_info(cfg);
 	let script =
 		'table inet maofan_block\n' +
-		'flush table inet maofan_block\n' +
+		'delete table inet maofan_block\n' +
 		'table inet maofan_block {\n' +
 		'  set blocked_macs {\n' +
 		'    type ether_addr\n' +
