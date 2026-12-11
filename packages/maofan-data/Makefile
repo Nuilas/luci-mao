@@ -1,6 +1,6 @@
 include $(TOPDIR)/rules.mk
 PKG_NAME:=maofan-data
-PKG_VERSION:=1.2.1
+PKG_VERSION:=1.3.0
 PKG_RELEASE:=1
 PKG_LICENSE:=Apache-2.0
 PKGARCH:=all
@@ -40,6 +40,7 @@ define Package/maofan-data/prerm
 /etc/init.d/maofan-collector stop >/dev/null 2>&1 || true
 /etc/init.d/maofan-collector disable >/dev/null 2>&1 || true
 rm -f /tmp/maofan-history.json /tmp/maofan-history.json.new
+/usr/sbin/nft delete table inet maofan_block >/dev/null 2>&1 || true
 exit 0
 endef
 

@@ -6,7 +6,7 @@
 set -eu
 
 REPO="Nuilas/luci-mao"
-DEFAULT_VER="1.2.1"
+DEFAULT_VER="1.3.0"
 DEFAULT_REL="r1"
 API_URL="https://api.github.com/repos/${REPO}/releases/latest"
 MANIFEST_FILE="/etc/maofan/installed-files.list"
@@ -149,6 +149,7 @@ do_uninstall() {
 
 	[ -x /etc/init.d/maofan-collector ] && /etc/init.d/maofan-collector stop >/dev/null 2>&1 || true
 	[ -x /etc/init.d/maofan-collector ] && /etc/init.d/maofan-collector disable >/dev/null 2>&1 || true
+	/usr/sbin/nft delete table inet maofan_block >/dev/null 2>&1 || true
 
 	if command -v opkg >/dev/null 2>&1; then
 		opkg remove luci-theme-maofan luci-app-maofan maofan-data >/dev/null 2>&1 || true

@@ -3,7 +3,7 @@
 'require maofan.core as core';
 'require maofan.overlays as overlays';
 
-var VERSION = '1.2.1';
+var VERSION = '1.3.0';
 var SVG_NS = 'http://www.w3.org/2000/svg';
 var DEFAULT_VISIBLE_DEVICES = 6;
 
@@ -2117,11 +2117,16 @@ function mount(root, api) {
 
 		var devIcoBox = add(el('span', 'mf-dev-ico-box'), [icon(initialIconKey, 'mf-dev-ico')]);
 		var nameStrong = el('strong', 'mf-dev-name', '');
+		var blockedTag = el('span', 'mf-dev-blocked-tag', 'İnternet Kesik');
+		blockedTag.style.display = 'none';
 		var ipSmall = el('small', 'mf-note', '');
 		var nameTd = el('td');
 		nameTd.appendChild(add(el('div', 'mf-dev-cell'), [
 			devIcoBox,
-			add(el('div', 'mf-dev-meta'), [nameStrong, ipSmall])
+			add(el('div', 'mf-dev-meta'), [
+				add(el('div', 'mf-dev-name-line'), [nameStrong, blockedTag]),
+				ipSmall
+			])
 		]));
 
 		var accessIcoWrap = el('span', 'mf-access-ico');
@@ -2157,6 +2162,7 @@ function mount(root, api) {
 			iconKey: initialIconKey,
 			devIcoBox: devIcoBox,
 			nameStrong: nameStrong,
+			blockedTag: blockedTag,
 			ipSmall: ipSmall,
 			accessType: null,
 			accessIcoWrap: accessIcoWrap,
@@ -2202,7 +2208,9 @@ function mount(root, api) {
 
 			entry.tr.classList.toggle('is-selected', mac === selectedMac);
 			entry.tr.classList.toggle('mf-row-offline', isOfflineTab);
+			entry.tr.classList.toggle('mf-row-blocked', !!d.client.blocked);
 			setText(entry.nameStrong, d.client.name);
+			entry.blockedTag.style.display = d.client.blocked ? '' : 'none';
 			setText(entry.ipSmall, d.client.ip || d.client.mac);
 
 			var rawAccess = d.client.access || d.client.device || '';

@@ -231,6 +231,19 @@ cfg.foreach('maofan', 'device', (s) => {
 	}
 });
 
+let blocked_devices = {};
+cfg.foreach('maofan', 'blocked', (s) => {
+	if (s.enabled == '0')
+		return;
+	if (type(s.mac) == 'string' && length(trim(s.mac))) {
+		let bmode = (type(s.mode) == 'string' && lc(trim(s.mode)) == 'ip') ? 'ip' : 'mac';
+		blocked_devices[lc(trim(s.mac))] = {
+			mode: bmode,
+			ip: (type(s.ip) == 'string' && length(trim(s.ip))) ? trim(s.ip) : null
+		};
+	}
+});
+
 // Load DHCP leases & static host bindings
 let dhcp_leases_map = {};
 for (let lease in (call('luci-rpc', 'getDHCPLeases').dhcp_leases ?? [])) {
@@ -541,6 +554,9 @@ for (let mac, client in online_map) {
 		wireless: w,
 		dhcp_expires: lease?.expires ?? null,
 		dhcp_static: !!static_hosts[mac],
+		blocked: !!blocked_devices[mac],
+		block_mode: blocked_devices[mac]?.mode ?? null,
+		block_ip: blocked_devices[mac]?.ip ?? null,
 		conns: ccount
 	});
 }
@@ -1056,6 +1072,9 @@ for (let mac in keys(offline_candidates)) {
 		wireless: null,
 		dhcp_expires: lease?.expires ?? null,
 		dhcp_static: !!static_hosts[mac],
+		blocked: !!blocked_devices[mac],
+		block_mode: blocked_devices[mac]?.mode ?? null,
+		block_ip: blocked_devices[mac]?.ip ?? null,
 		conns: 0
 	});
 }

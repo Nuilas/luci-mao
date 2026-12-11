@@ -1200,6 +1200,13 @@ html[data-darkmode="true"] .mf-dot.is-down {
 	min-width: 0;
 }
 
+.mf-dev-name-line {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+}
+
 .mf-dev-name {
 	display: block;
 	font-size: 13px;
@@ -1209,6 +1216,24 @@ html[data-darkmode="true"] .mf-dot.is-down {
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	max-width: 170px;
+}
+
+.mf-dev-blocked-tag {
+	display: inline-flex;
+	align-items: center;
+	padding: 1px 6px;
+	border-radius: 999px;
+	font-size: 10px;
+	font-weight: 700;
+	line-height: 1.4;
+	white-space: nowrap;
+	flex: none;
+	background: var(--mf-danger-bg);
+	color: var(--mf-danger-fg);
+}
+
+.mf-table tbody tr.mf-row-blocked .mf-dev-ico-box {
+	border-color: var(--mf-danger-fg);
 }
 
 .mf-dev-meta small {
@@ -2123,6 +2148,56 @@ html[data-darkmode="true"] .mf-dot.is-down {
 	justify-content: flex-end;
 	gap: 8px;
 	margin-top: 2px;
+}
+
+/* Drawer Internet Block Control Card */
+.mf-dr-block-card {
+	border: 1px solid var(--mf-border);
+	border-radius: 13px;
+	padding: 12px 14px;
+	background: var(--mf-card-subtle);
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.mf-dr-block-card.is-blocked {
+	border-color: var(--mf-danger-fg);
+	background: var(--mf-danger-bg);
+}
+
+.mf-dr-block-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.mf-dr-block-controls {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.mf-dashboard select.mf-dr-block-select {
+	flex: 1 1 auto;
+	min-width: 0;
+	height: 34px;
+	font-size: 12px;
+}
+
+.mf-dr-block-btn {
+	flex: none;
+	height: 34px;
+	padding: 0 13px;
+	white-space: nowrap;
+}
+
+.mf-dr-block-hint {
+	font-size: 11px;
+	line-height: 1.45;
+	color: var(--mf-muted);
 }
 
 /* Drawer Sections */

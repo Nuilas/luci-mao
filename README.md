@@ -17,7 +17,7 @@ OpenWrt `23.05` / `24.10` / `25.12+` (`ucode` tabanlı LuCI) için sadeleştiril
 - Gerçek zamanlı WAN/LAN indirme-yükleme hızları, 15 dakikalık canlı grafik, saatlik (bugün) ve 7 günlük trafik istatistikleri
 - Tekli/çoklu WAN ve yan yönlendirici (bypass) otomatik algılama
 - Fiziksel Ethernet ve USB port durumu şeridi
-- Bağlı/çevrimdışı istemci listesi, cihaz özelleştirme, statik IP atama ve canlı `conntrack` bağlantı izleyici
+- Bağlı/çevrimdışı istemci listesi, cihaz özelleştirme, statik IP atama, canlı `conntrack` bağlantı izleyici ve cihaz bazlı **İnterneti Kes / Aç** (yerel ağ erişimini koruyarak yalnızca WAN çıkışını `nftables` ile kesme — MAC veya `relayd` uyumlu IPv4 modu)
 - CPU, bellek, depolama, sıcaklık, akış hızlandırma (`hw`/`sfe`/`sw`) ve TCP tıkanıklık kontrolü göstergeleri
 - Açık / koyu tema modu, daraltılabilir kenar çubuğu veya üst gezinme çubuğu düzeni
 
@@ -31,7 +31,7 @@ curl -fsSL https://raw.githubusercontent.com/Nuilas/luci-mao/main/install.sh | s
 
 Seçenekler:
 
-- Belirli sürüm kurulumu: `sh install.sh --version 1.2.0`
+- Belirli sürüm kurulumu: `sh install.sh --version 1.3.0`
 - Temayı otomatik etkinleştirmeden kurma: `sh install.sh --no-enable`
 - Kaldırma ve önceki temaya dönme: `sh install.sh --uninstall`
 

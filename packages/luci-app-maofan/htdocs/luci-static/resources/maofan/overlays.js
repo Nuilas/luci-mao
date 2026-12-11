@@ -736,6 +736,7 @@ function createDeviceDrawer(hostRoot, api, helpers, callbacks) {
 	var editOpen = false;
 	var selectedIcon = 'auto';
 	var saving = false;
+	var blockSaving = false;
 	var staticOpen = false;
 	var staticLoading = false;
 	var staticSaving = false;
@@ -878,6 +879,99 @@ function createDeviceDrawer(hostRoot, api, helpers, callbacks) {
 	editBtn.onclick = function() {
 		toggleEdit(!editOpen);
 	};
+
+	// Internet Access Control Card (LAN stays connected, WAN blocked via nftables)
+	var blockStatusBadge = el('span', 'mf-badge-sm ok', 'İnternet Açık');
+	var blockHead = add(el('div', 'mf-dr-block-head'), [
+		el('span', 'mf-dr-sec-title', 'İnternet Erişimi'),
+		blockStatusBadge
+	]);
+
+	var blockModeSelect = el('select', 'mf-dr-select mf-dr-block-select');
+	[
+		['mac', 'MAC Bazlı (IPv4 + IPv6)'],
+		['ip', 'IPv4 Bazlı (relayd uyumlu)']
+	].forEach(function(pair) {
+		var opt = el('option', '', pair[1]);
+		opt.value = pair[0];
+		blockModeSelect.appendChild(opt);
+	});
+
+	var blockToggleBtn = el('button', 'mf-btn mf-btn-sm mf-btn-danger-soft mf-dr-block-btn', 'İnterneti Kes');
+	blockToggleBtn.type = 'button';
+
+	var blockControls = add(el('div', 'mf-dr-block-controls'), [
+		blockModeSelect,
+		blockToggleBtn
+	]);
+
+	var blockHintEl = el('div', 'mf-dr-block-hint', 'Cihaz yerel ağa bağlı kalır; yalnızca internet (WAN) çıkışı kesilir.');
+	var blockMsgEl = el('div', 'mf-dr-static-msg', '');
+	blockMsgEl.style.display = 'none';
+
+	var blockCard = add(el('div', 'mf-dr-block-card'), [
+		blockHead,
+		blockControls,
+		blockHintEl,
+		blockMsgEl
+	]);
+	if (!api.deviceBlock)
+		blockCard.style.display = 'none';
+
+	function showBlockMsg(text, kind) {
+		if (!text) {
+			blockMsgEl.style.display = 'none';
+			return;
+		}
+		blockMsgEl.className = 'mf-dr-static-msg ' + (kind || 'err');
+		setText(blockMsgEl, text);
+		blockMsgEl.style.display = '';
+	}
+
+	async function toggleDeviceBlock() {
+		if (!currentData || blockSaving || !api.deviceBlock)
+			return;
+		var c = currentData.client;
+		var nextBlocked = !c.blocked;
+		var mode = blockModeSelect.value === 'ip' ? 'ip' : 'mac';
+		var targetIp = looksLikeIpv4(c.ip) ? c.ip.trim() : (looksLikeIpv4(c.block_ip) ? c.block_ip.trim() : '');
+		if (nextBlocked && mode === 'ip' && !targetIp) {
+			showBlockMsg('IPv4 bazlı engelleme için cihazın geçerli bir IPv4 adresi olmalı.', 'err');
+			return;
+		}
+		blockSaving = true;
+		blockToggleBtn.disabled = true;
+		blockModeSelect.disabled = true;
+		blockToggleBtn.textContent = nextBlocked ? 'Kesiliyor…' : 'Açılıyor…';
+		showBlockMsg('');
+		try {
+			var res = await api.deviceBlock({
+				mac: c.mac,
+				blocked: nextBlocked,
+				mode: mode,
+				ip: targetIp
+			});
+			if (!res || !res.ok)
+				throw Error((res && res.error) || 'İşlem uygulanamadı');
+			c.blocked = !!res.blocked;
+			c.block_mode = res.mode || mode;
+			c.block_ip = res.ip || targetIp;
+			renderBlockCard(c);
+			showBlockMsg(res.blocked ? 'İnternet erişimi kesildi (yerel ağ açık).' : 'İnternet erişimi tekrar açıldı.', 'ok');
+			if (callbacks && callbacks.onSaved)
+				callbacks.onSaved();
+		} catch (e) {
+			showBlockMsg('Hata: ' + (e.message || e), 'err');
+		} finally {
+			blockSaving = false;
+			blockToggleBtn.disabled = false;
+			blockModeSelect.disabled = false;
+			if (currentData)
+				renderBlockCard(currentData.client);
+		}
+	}
+
+	blockToggleBtn.onclick = toggleDeviceBlock;
 
 	// Section 1: Real-time traffic & 7-day history toggle
 	var drDownVal = el('strong', 'mf-down', '—');
@@ -1059,7 +1153,7 @@ function createDeviceDrawer(hostRoot, api, helpers, callbacks) {
 	]);
 	staticIpPanel.style.display = 'none';
 
-	add(body, [identityBlock, editPanel, trafficSection, qualitySection, netSection, staticIpPanel]);
+	add(body, [identityBlock, editPanel, blockCard, trafficSection, qualitySection, netSection, staticIpPanel]);
 
 	// Sticky Footer
 	var viewConnsText = el('span', '', 'Cihaz Bağlantılarını Gör');
@@ -1404,6 +1498,25 @@ function createDeviceDrawer(hostRoot, api, helpers, callbacks) {
 		}
 	}
 
+	function renderBlockCard(c) {
+		if (!api.deviceBlock)
+			return;
+		var isBlocked = !!c.blocked;
+		var activeMode = c.block_mode === 'ip' ? 'ip' : 'mac';
+		blockCard.classList.toggle('is-blocked', isBlocked);
+		blockStatusBadge.className = 'mf-badge-sm ' + (isBlocked ? 'danger' : 'ok');
+		setText(blockStatusBadge, isBlocked
+			? ('İnternet Kesik (' + (activeMode === 'ip' ? 'IPv4' : 'MAC') + ')')
+			: 'İnternet Açık');
+		if (isBlocked)
+			blockModeSelect.value = activeMode;
+		blockModeSelect.disabled = blockSaving || isBlocked;
+		if (!blockSaving) {
+			blockToggleBtn.className = 'mf-btn mf-btn-sm mf-dr-block-btn ' + (isBlocked ? 'mf-primary' : 'mf-btn-danger-soft');
+			blockToggleBtn.textContent = isBlocked ? 'İnterneti Aç' : 'İnterneti Kes';
+		}
+	}
+
 	function render(item) {
 		currentData = item;
 		var c = item.client;
@@ -1411,6 +1524,7 @@ function createDeviceDrawer(hostRoot, api, helpers, callbacks) {
 		bigIconBox.replaceChildren(helpers.icon(icKey, 'mf-dr-big-svg'));
 
 		setText(nameEl, c.name);
+		renderBlockCard(c);
 		var isOffline = c.online === false || c.state === 'OFFLINE';
 		var isReachable = !isOffline && (c.state === 'REACHABLE' || c.state === 'DELAY' || c.state === 'PROBE');
 		statusBadge.className = 'mf-badge-sm ' + (isOffline ? 'muted' : (isReachable ? 'ok' : 'muted'));
@@ -1540,6 +1654,8 @@ function createDeviceDrawer(hostRoot, api, helpers, callbacks) {
 		staticInfo = null;
 		toggleEdit(false);
 		toggleStaticPanel(false);
+		showBlockMsg('');
+		blockModeSelect.value = (item.client && item.client.block_mode === 'ip') ? 'ip' : 'mac';
 		render(item);
 		isOpen = true;
 		backdrop.style.display = 'flex';

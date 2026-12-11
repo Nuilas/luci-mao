@@ -25,6 +25,13 @@ var deviceSave = rpc.declare({
 	expect: {}
 });
 
+var deviceBlock = rpc.declare({
+	object: 'maofan',
+	method: 'device_block',
+	params: ['mac', 'blocked', 'mode', 'ip'],
+	expect: {}
+});
+
 var staticIpGet = rpc.declare({
 	object: 'maofan',
 	method: 'static_ip_get',
@@ -122,6 +129,15 @@ return view.extend({
 			},
 			deviceSave: function(mac, name, icon, access) {
 				return deviceSave(mac || '', name || '', icon || 'auto', access || 'auto');
+			},
+			deviceBlock: function(opts) {
+				opts = opts || {};
+				return deviceBlock(
+					opts.mac || '',
+					!!opts.blocked,
+					opts.mode === 'ip' ? 'ip' : 'mac',
+					opts.ip || ''
+				);
 			},
 			staticIpGet: function(mac) {
 				return staticIpGet(mac || '');

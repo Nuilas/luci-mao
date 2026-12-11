@@ -9,7 +9,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'dist'
 OUT.mkdir(exist_ok=True)
-VERSION = '1.2.1-r1'
+VERSION = '1.3.0-r1'
 BUILD_MTIME = int(time.time())
 
 DEPS = {
@@ -108,6 +108,7 @@ for pkg, deps in DEPS.items():
 			'/etc/init.d/maofan-collector stop >/dev/null 2>&1 || true\n'
 			'[ "$1" = upgrade ] || /etc/init.d/maofan-collector disable >/dev/null 2>&1 || true\n'
 			'[ "$1" = upgrade ] || rm -f /tmp/maofan-history.json /tmp/maofan-history.json.new\n'
+			'[ "$1" = upgrade ] || /usr/sbin/nft delete table inet maofan_block >/dev/null 2>&1 || true\n'
 			'exit 0\n'
 		)
 		controls.append(('./prerm', prerm.encode(), 0o755))
